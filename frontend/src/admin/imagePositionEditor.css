@@ -40,17 +40,27 @@
   --image-position: var(--drag-position, var(--image-mobile-position));
   --image-zoom: var(--image-mobile-zoom);
 }
+.image-position-frame[data-section="closing"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--closing-image-overlay);
+}
 .image-position-frame::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 2;
   background:
     linear-gradient(to right, transparent 33%, #fff9 33%, #fff9 33.4%, transparent 33.4%, transparent 66%, #fff9 66%, #fff9 66.4%, transparent 66.4%),
     linear-gradient(to bottom, transparent 33%, #fff9 33%, #fff9 33.4%, transparent 33.4%, transparent 66%, #fff9 66%, #fff9 66.4%, transparent 66.4%);
 }
 .image-position-marker {
   position: absolute;
+  z-index: 3;
   width: 14px;
   height: 14px;
   transform: translate(-50%, -50%);

@@ -43,6 +43,7 @@ export type RSVPMode = "automatic" | "open" | "closed";
 export type WeddingContent = {
   imageFraming?: Record<string, ImageFraming>;
   dressCodeImage?: string;
+  closingImage?: string;
   coverImage: string;
   portraitImage: string;
   heroImages: string[];
@@ -77,6 +78,7 @@ export type WeddingContent = {
 export const defaultWeddingContent: WeddingContent = {
   imageFraming: {},
   dressCodeImage: "/images/wedding-attire-guide.png",
+  closingImage: "",
   coverImage: "/images/cover.jpg",
   portraitImage: "/images/portrait.jpg",
   heroImages: ["/images/hero-1.jpg", "/images/hero-2.jpg", "/images/hero-3.jpg", "/images/hero-4.jpg", "/images/hero-5.jpg"],

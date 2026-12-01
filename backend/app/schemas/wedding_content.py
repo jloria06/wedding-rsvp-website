@@ -84,6 +84,7 @@ class WeddingContentPayload(ContentModel):
     dress_code_image: str = Field(
         alias="dressCodeImage", default="/images/wedding-attire-guide.png", max_length=500
     )
+    closing_image: str = Field(alias="closingImage", default="", max_length=500)
     cover_image: str = Field(
         alias="coverImage", default="/images/cover.jpg", max_length=500
     )

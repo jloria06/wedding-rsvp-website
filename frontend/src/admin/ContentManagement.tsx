@@ -70,6 +70,16 @@ export function ContentManagement({
     return () => { active = false; };
   }, [accessToken]);
 
+  function updateClosingImage(closingImage: string) {
+    setContent((current) => {
+      const imageFraming = { ...current.imageFraming };
+      if (current.closingImage !== closingImage) {
+        delete imageFraming[imageFramingKey("closing", current.closingImage ?? "")];
+      }
+      return { ...current, closingImage, imageFraming };
+    });
+  }
+
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (!hasLoaded || !canManage) return;
@@ -178,6 +188,16 @@ export function ContentManagement({
               accessToken={accessToken} disabled={!canManage}
               onChange={(dressCodeImage) => setContent((current) => ({ ...current, dressCodeImage }))} />
           </fieldset>}
+          {content.closingImage !== undefined && (
+            <fieldset>
+              <legend>Closing section</legend>
+              <ImageField placement="closing" section="closing" label="Closing background"
+                value={content.closingImage}
+                accessToken={accessToken} disabled={!canManage}
+                onChange={updateClosingImage}
+                onRemove={content.closingImage ? () => updateClosingImage("") : undefined} />
+            </fieldset>
+          )}
           <fieldset><legend>Full-width divider backgrounds</legend><div className="admin-media-grid">{content.dividerImages.map((image, index) => <ImageField placement={"divider-" + index} section="divider" key={index} label={`Divider image ${index + 1}`} value={image} accessToken={accessToken} disabled={!canManage} onChange={(value) => setContent({...content, dividerImages:content.dividerImages.map((entry, entryIndex) => entryIndex === index ? value : entry)})} />)}</div></fieldset>
         </ContentSection>
         ) : null}

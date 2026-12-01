@@ -22,6 +22,7 @@ def test_wedding_content_uses_defaults_and_persists_updates() -> None:
         assert initial.content.features.rsvp is True
         assert initial.content.rsvp_mode == "automatic"
         assert initial.rsvp_open is True
+        assert initial.content.closing_image == ""
         assert initial.content.cover_image == "/images/cover.jpg"
         assert initial.content.moments_video_url.endswith("fu9yk7gCTbc")
         assert len(initial.content.hero_images) == 5
@@ -49,11 +50,20 @@ def test_wedding_content_uses_defaults_and_persists_updates() -> None:
 
         framing = ImageFraming(mode="contain", mobile=ImagePosition(x=78, y=22, zoom=1.4))
         updated_content.image_framing["hero:/api/wedding-content/media/1"] = framing
+        updated_content.closing_image = "/api/wedding-content/media/2"
+        updated_content.image_framing["closing:/api/wedding-content/media/2"] = framing
 
         service.update_content(updated_content, administrator_id=1)
         persisted = service.get_content()
 
         assert persisted.content.image_framing["hero:/api/wedding-content/media/1"] == framing
+        assert persisted.content.closing_image == "/api/wedding-content/media/2"
+        assert persisted.content.image_framing["closing:/api/wedding-content/media/2"] == framing
+
+        updated_content.closing_image = ""
+        updated_content.image_framing.pop("closing:/api/wedding-content/media/2")
+        service.update_content(updated_content, administrator_id=1)
+        assert service.get_content().content.closing_image == ""
         assert persisted.content.rsvp_deadline == "2027-02-20"
         assert persisted.content.moments_video_url == "https://youtu.be/abcdefghijk"
         assert persisted.content.rsvp_deadline_display == "February 20, 2027"

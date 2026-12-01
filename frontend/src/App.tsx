@@ -1984,6 +1984,14 @@ function App() {
           =============================================== */}
 
           <section className="closing-section">
+            {weddingConfig.closingImage && (
+              <WeddingImage
+                className="closing-section__background"
+                src={apiAssetUrl(weddingConfig.closingImage)}
+                framing={framing("closing", weddingConfig.closingImage)}
+                alt=""
+              />
+            )}
             <div className="closing-section__overlay" />
 
             <div className="closing-section__content reveal-on-scroll reveal-closing">

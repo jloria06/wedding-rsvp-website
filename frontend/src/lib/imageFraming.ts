@@ -5,7 +5,7 @@ export type ImagePosition = { x: number; y: number; zoom: number };
 export type ImageFraming = Record<ImageDevice, ImagePosition> & {
   mode: "cover" | "contain";
 };
-export type ImageSection = "cover" | "portrait" | "hero" | "divider" | "gallery" | "story" | "venue" | "dress";
+export type ImageSection = "cover" | "portrait" | "hero" | "divider" | "gallery" | "story" | "venue" | "dress" | "closing";
 export const imageDevices = ["desktop", "tablet", "mobile"] as const;
 export const centerPosition: ImagePosition = { x: 50, y: 50, zoom: 1 };
 export const defaultFraming: ImageFraming = {

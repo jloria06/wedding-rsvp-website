@@ -29,6 +29,7 @@ const frames: Record<ImageSection, Record<ImageDevice, number>> = {
   story: { desktop: 463 / 520, tablet: 784 / 560, mobile: 354 / 460 },
   venue: { desktop: 476 / 428, tablet: 782 / 428, mobile: 352 / 368 },
   dress: { desktop: 2 / 3, tablet: 2 / 3, mobile: 2 / 3 },
+  closing: { desktop: 1440 / 892, tablet: 820 / 753, mobile: 390 / 754 },
 };
 
 type FaceDetectorConstructor = new (options: { fastMode: boolean }) => {
@@ -268,7 +269,7 @@ export default function ImagePositionEditor({ url, accessToken, galleryIndex, ga
           <figcaption>Original</figcaption>
         </figure>
         <figure>
-          <div className="image-position-frame" ref={preview} data-device={device}
+          <div className="image-position-frame" ref={preview} data-device={device} data-section={section}
             style={{ "--frame-ratio": frameRatio() } as CSSProperties}
             onPointerDown={startDrag} onPointerMove={move} onPointerUp={finishDrag}
             onPointerCancel={clearDrag} onLostPointerCapture={clearDrag}>
