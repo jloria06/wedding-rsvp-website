@@ -1084,7 +1084,7 @@ function App() {
             </button>
 
             <div id="wedding-navigation-links" className="wedding-nav__links">
-              <a
+              {weddingConfig.features.moments && <a
                 className={
                   activeSection === "moments" ? "is-active" : undefined
                 }
@@ -1092,7 +1092,7 @@ function App() {
                 onClick={closeMobileMenu}
               >
                 Moments
-              </a>
+              </a>}
               {weddingConfig.features.story ? <a
                 className={activeSection === "story" ? "is-active" : undefined}
                 href="#story"
@@ -1301,7 +1301,7 @@ function App() {
               PART 09: OUR MOMENTS / YOUTUBE
           =============================================== */}
 
-          <section id="moments" className="moments-section floral-section">
+          {weddingConfig.features.moments && <section id="moments" className="moments-section floral-section">
             <div className="section-heading reveal-on-scroll reveal-heading">
               <p>OUR MEMORIES</p>
               <h2 className="script-heading">Our Moments</h2>
@@ -1354,7 +1354,7 @@ function App() {
                 Every love story is beautiful, but ours is our favorite.
               </p>
             </div>
-          </section>
+          </section>}
 
           {/* ===============================================
               PART 04: OUR STORY

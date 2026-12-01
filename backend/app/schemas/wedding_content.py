@@ -57,6 +57,7 @@ class GiftContent(ContentModel):
 
 
 class FeatureSwitches(ContentModel):
+    moments: bool = False
     story: bool = True
     details: bool = True
     entourage: bool = True

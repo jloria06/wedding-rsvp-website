@@ -220,6 +220,14 @@ export function ContentManagement({
 
         {activeSection === "moments" ? (
         <ContentSection title="Our Moments video">
+          <label className="admin-checkbox">
+            <input type="checkbox" checked={content.features.moments ?? false} disabled={!canManage}
+              onChange={(event) => {
+                const moments = event.target.checked;
+                setContent((current) => ({ ...current, features: { ...current.features, moments } }));
+              }} />
+            Show video on the wedding website
+          </label>
           <p className="admin-content-help">Paste a YouTube watch, share, Shorts, Live, or embed URL. The public website updates after you save.</p>
           <label>YouTube video URL<input type="url" value={content.momentsVideoUrl} onChange={(event) => setContent({...content, momentsVideoUrl:event.target.value})} disabled={!canManage} placeholder="https://www.youtube.com/watch?v=..." maxLength={500} required /></label>
         </ContentSection>
@@ -321,7 +329,7 @@ export function ContentManagement({
 
         {activeSection === "features" ? (
         <ContentSection title="Feature switches">
-          <div className="admin-feature-switches">{Object.entries(content.features).map(([key, enabled]) => <label className="admin-checkbox" key={key}><input type="checkbox" checked={enabled} onChange={(event) => setContent({...content, features:{...content.features, [key]:event.target.checked}})} disabled={!canManage} />Show {key} section</label>)}</div>
+          <div className="admin-feature-switches">{Object.entries(content.features).filter(([key]) => key !== "moments").map(([key, enabled]) => <label className="admin-checkbox" key={key}><input type="checkbox" checked={enabled} onChange={(event) => setContent({...content, features:{...content.features, [key]:event.target.checked}})} disabled={!canManage} />Show {key} section</label>)}</div>
         </ContentSection>
         ) : null}
 

@@ -20,6 +20,7 @@ def test_wedding_content_uses_defaults_and_persists_updates() -> None:
         assert initial.content.image_framing == {}
         assert initial.content.ceremony.name.startswith("Diocesan Shrine")
         assert initial.content.features.rsvp is True
+        assert initial.content.features.moments is False
         assert initial.content.rsvp_mode == "automatic"
         assert initial.rsvp_open is True
         assert initial.content.closing_image == ""
@@ -38,6 +39,7 @@ def test_wedding_content_uses_defaults_and_persists_updates() -> None:
         updated_content.moments_video_url = "https://youtu.be/abcdefghijk"
         updated_content.rsvp_deadline_display = "February 20, 2027"
         updated_content.features.gift = False
+        updated_content.features.moments = True
         updated_content.story_items[0].images = [
             "/api/wedding-content/media/1",
             "/api/wedding-content/media/2",
@@ -68,6 +70,7 @@ def test_wedding_content_uses_defaults_and_persists_updates() -> None:
         assert persisted.content.moments_video_url == "https://youtu.be/abcdefghijk"
         assert persisted.content.rsvp_deadline_display == "February 20, 2027"
         assert persisted.content.features.gift is False
+        assert persisted.content.features.moments is True
         assert len(persisted.content.story_items[0].images) == 2
         assert len(persisted.content.hero_images) == 25
         assert persisted.content.gallery_items[0].caption == "Our favorite memory"

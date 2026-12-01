@@ -67,6 +67,7 @@ export type WeddingContent = {
     bank: GiftMethodContent;
   };
   features: {
+    moments: boolean;
     story: boolean;
     details: boolean;
     entourage: boolean;
@@ -117,5 +118,5 @@ export const defaultWeddingContent: WeddingContent = {
     maya: { title: "Maya", owner: "Joyce", account: "", qr: "", details: [], enabled: true },
     bank: { title: "Bank Transfer", owner: "John Paul & Joyce", account: "", qr: "", details: [], enabled: true },
   },
-  features: { story: true, details: true, entourage: true, gift: true, rsvp: true },
+  features: { moments: false, story: true, details: true, entourage: true, gift: true, rsvp: true },
 };
