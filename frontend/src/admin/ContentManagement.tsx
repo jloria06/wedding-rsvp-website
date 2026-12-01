@@ -3,6 +3,7 @@ import { imageFramingKey, type ImageFraming, type ImageSection } from "../lib/im
 import { ImagePositionButton } from "./ImagePositionButton";
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 
+import { WeddingImage } from "../components/WeddingImage";
 import { ApiError, apiAssetUrl } from "../lib/api";
 import { defaultWeddingContent, type WeddingContent } from "../types/content";
 import { getAdministratorContent, updateAdministratorContent, uploadAdministratorMedia } from "./api";
@@ -351,7 +352,13 @@ function ImageField({ label, value, accessToken, disabled, onChange, onRemove, p
     });
   }
 
-  return <div className="admin-media-field"><span>{label}</span>{value ? <img src={apiAssetUrl(value)} alt={`${label} preview`} /> : <div className="admin-media-empty">No image uploaded</div>}<div className="admin-media-actions"><label className="admin-media-button">{isUploading ? "Uploading..." : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled || isUploading} /></label>{value && section && !disabled && editor?.content.imageFraming !== undefined && <ImagePositionButton
+  return <div className="admin-media-field"><span>{label}</span>{value ? (
+      section ? (
+        <WeddingImage src={apiAssetUrl(value)} alt={label + " preview"} />
+      ) : (
+        <img className="admin-media-qr" src={apiAssetUrl(value)} alt={label + " preview"} loading="lazy" decoding="async" />
+      )
+    ) : <div className="admin-media-empty">No image uploaded</div>}<div className="admin-media-actions"><label className="admin-media-button">{isUploading ? "Uploading..." : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled || isUploading} /></label>{value && section && !disabled && editor?.content.imageFraming !== undefined && <ImagePositionButton
     url={value} accessToken={accessToken} label={label} section={section} value={editor?.content.imageFraming?.[key]} onSave={savePosition} />}
     {onRemove && !disabled ? <button className="admin-media-remove" type="button" onClick={onRemove}>Remove</button> : null}</div>{errorMessage ? <small className="admin-media-error" role="alert">{errorMessage}</small> : null}</div>;
 }

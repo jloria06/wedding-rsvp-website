@@ -2,6 +2,7 @@ import { imageFramingKey } from "../lib/imageFraming";
 import { ImagePositionButton } from "./ImagePositionButton";
 import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
 
+import { WeddingImage } from "../components/WeddingImage";
 import { ApiError, apiAssetUrl } from "../lib/api";
 import type { GalleryItemContent, WeddingContent } from "../types/content";
 import { uploadAdministratorMedia } from "./api";
@@ -131,7 +132,7 @@ export function GalleryEditor({
             key={`${item.image}-${index}`}
           >
             <div className="admin-gallery-preview">
-              <img
+              <WeddingImage
                 src={apiAssetUrl(item.image)}
                 alt={item.alt || `Gallery photo ${index + 1}`}
               />
