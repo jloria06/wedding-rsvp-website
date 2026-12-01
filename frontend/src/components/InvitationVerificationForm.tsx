@@ -46,32 +46,30 @@ export function InvitationVerificationForm({
   }
 
   return (
-    <section aria-labelledby="invitation-heading">
-      <h1 id="invitation-heading">Wedding RSVP</h1>
+    <form aria-labelledby="rsvp-section-title" onSubmit={handleSubmit}>
+      <label htmlFor="invitation-code">Invitation code</label>
 
-      <p>Enter the invitation code included in your wedding invitation.</p>
+      <input
+        id="invitation-code"
+        name="invitationCode"
+        type="text"
+        autoComplete="off"
+        autoCapitalize="characters"
+        spellCheck={false}
+        aria-invalid={errorMessage ? true : undefined}
+        aria-describedby={errorMessage ? "invitation-code-error" : undefined}
+        value={invitationCode}
+        onChange={(event) => setInvitationCode(event.target.value)}
+        disabled={isSubmitting}
+        maxLength={64}
+        required
+      />
 
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="invitation-code">Invitation code</label>
+      {errorMessage ? <p id="invitation-code-error" role="alert">{errorMessage}</p> : null}
 
-        <input
-          id="invitation-code"
-          name="invitationCode"
-          type="text"
-          autoComplete="off"
-          value={invitationCode}
-          onChange={(event) => setInvitationCode(event.target.value)}
-          disabled={isSubmitting}
-          maxLength={64}
-          required
-        />
-
-        {errorMessage ? <p role="alert">{errorMessage}</p> : null}
-
-        <button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Verifying..." : "Verify invitation"}
-        </button>
-      </form>
-    </section>
+      <button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Verifying..." : "Verify invitation"}
+      </button>
+    </form>
   );
 }

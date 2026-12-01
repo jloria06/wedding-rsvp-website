@@ -385,6 +385,21 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [rsvpVisible, setRsvpVisible] = useState(false);
+  const rsvpSectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = rsvpSectionRef.current;
+    if (!section) {
+      setRsvpVisible(false);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      setRsvpVisible(entry.isIntersecting);
+    });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, [invitationOpened, weddingConfig.features.rsvp]);
 
   /* Loading screen shown before the invitation cover. */
   const [siteReady, setSiteReady] = useState(false);
@@ -946,7 +961,7 @@ function App() {
         /* =================================================
            OPENED WEDDING WEBSITE
         ================================================= */
-        <main className="wedding-page">
+        <main className={rsvpVisible ? "wedding-page wedding-page--rsvp-visible" : "wedding-page"}>
           {/* ===============================================
               FULLSCREEN PHOTO LIGHTBOX
           =============================================== */}
@@ -1220,6 +1235,16 @@ function App() {
                     aria-current={index === heroSlideIndex ? "true" : undefined}
                   >
                     <span />
+                {((weddingConfig.features.rsvp && rsvpOpen) || weddingConfig.features.details) && (
+                  <div className="welcome-hero__actions">
+                    {weddingConfig.features.rsvp && rsvpOpen && (
+                      <a className="welcome-hero__rsvp" href="#rsvp">RSVP</a>
+                    )}
+                    {weddingConfig.features.details && (
+                      <a className="welcome-hero__details" href="#details">Wedding details</a>
+                    )}
+                  </div>
+                )}
                   </button>
                 ))}
               </div>
@@ -1792,9 +1817,9 @@ function App() {
                 <span className="reminder-card__number">04</span>
                 <h3>RSVP Kindly</h3>
                 <p>
-                  Please confirm your attendance on or before
-                  <strong> {weddingConfig.rsvpDeadlineDisplay}</strong> so we
-                  can prepare your seat.
+                  Please confirm your attendance
+                  {weddingConfig.rsvpDeadline && <> by <strong>{weddingConfig.rsvpDeadlineDisplay}</strong></>}
+                  {" "}so we can prepare your seat.
                 </p>
               </article>
             </div>
@@ -1864,18 +1889,15 @@ function App() {
               PART 13: RSVP + SUCCESS ANIMATION
           =============================================== */}
 
-          {weddingConfig.features.rsvp ? <section id="rsvp" className="rsvp-section floral-section">
+          {weddingConfig.features.rsvp ? <section id="rsvp" ref={rsvpSectionRef} aria-labelledby="rsvp-section-title" className="rsvp-section floral-section">
             <div className="section-heading reveal-on-scroll reveal-heading">
-              <p>WILL YOU JOIN US?</p>
-              <h2 className="script-heading">RSVP</h2>
-              <span>
-                We would be honored to celebrate our wedding day with you.
-                Please enter the invitation code included with your invitation.
-              </span>
-              <p className="rsvp-deadline">
-                RSVP deadline:{" "}
-                <strong>{weddingConfig.rsvpDeadlineDisplay}</strong>
-              </p>
+              <h2 id="rsvp-section-title" className="script-heading">RSVP</h2>
+              {rsvpOpen && !verifiedGuest && <p className="rsvp-intro">
+                Use the code from your invitation to respond.
+              </p>}
+              {rsvpOpen && weddingConfig.rsvpDeadline && <p className="rsvp-deadline">
+                Please respond by <strong>{weddingConfig.rsvpDeadlineDisplay}</strong>
+              </p>}
             </div>
 
             <div className="rsvp-shell reveal-on-scroll reveal-up">
@@ -1887,7 +1909,7 @@ function App() {
                     <p>RSVP CLOSED</p>
                     <h3>Thank you for your response.</h3>
                     <p>{weddingConfig.rsvpClosedMessage}</p>
-                    {weddingConfig.rsvpDeadlineDisplay ? (
+                    {weddingConfig.rsvpDeadline ? (
                       <span>
                         The RSVP deadline was {weddingConfig.rsvpDeadlineDisplay}.
                       </span>
