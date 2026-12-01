@@ -1281,19 +1281,26 @@ code {
    HERO SLIDE INDICATORS
 --------------------------------------------------------- */
 
-.welcome-hero__indicators {
+.welcome-hero__controls {
   position: absolute;
-  left: 50%;
+  inset-inline: 16px;
   bottom: 88px;
   z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+  pointer-events: none;
+}
+
+.welcome-hero__indicators {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   width: max-content;
-  max-width: calc(100% - 32px);
+  max-width: 100%;
   gap: 7px;
-  transform: translateX(-50%);
+  pointer-events: auto;
 }
 
 .welcome-hero__indicator {
@@ -4012,7 +4019,7 @@ code {
     font-size: 0.68rem;
   }
 
-  .welcome-hero__indicators {
+  .welcome-hero__controls {
     bottom: 82px;
   }
 
@@ -4665,7 +4672,7 @@ img.wedding-framed-image {
   justify-content: center;
   align-items: center;
   gap: 8px 16px;
-  margin-top: 22px;
+  pointer-events: auto;
 }
 
 .welcome-hero__actions a {
