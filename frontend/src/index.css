@@ -1281,26 +1281,19 @@ code {
    HERO SLIDE INDICATORS
 --------------------------------------------------------- */
 
-.welcome-hero__controls {
+.welcome-hero__indicators {
   position: absolute;
-  inset-inline: 16px;
+  left: 50%;
   bottom: 88px;
   z-index: 4;
-  display: grid;
-  justify-items: center;
-  gap: 20px;
-  pointer-events: none;
-}
-
-.welcome-hero__indicators {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
   width: max-content;
-  max-width: 100%;
+  max-width: calc(100% - 32px);
   gap: 7px;
-  pointer-events: auto;
+  transform: translateX(-50%);
 }
 
 .welcome-hero__indicator {
@@ -4019,7 +4012,7 @@ code {
     font-size: 0.68rem;
   }
 
-  .welcome-hero__controls {
+  .welcome-hero__indicators {
     bottom: 82px;
   }
 
@@ -4664,46 +4657,6 @@ img.wedding-framed-image {
 .dresscode-guide img.wedding-framed-image {
   display: block;
   height: auto;
-}
-
-.welcome-hero__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px 16px;
-  pointer-events: auto;
-}
-
-.welcome-hero__actions a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 18px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-family: "Montserrat", sans-serif;
-  font-size: 0.79rem;
-  font-weight: 600;
-}
-
-.welcome-hero__actions a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-
-.welcome-hero__actions .welcome-hero__rsvp {
-  min-width: 118px;
-  background: #fffafb;
-  color: #493870;
-  text-shadow: none;
-}
-
-.welcome-hero__actions .welcome-hero__details {
-  border-color: #ffffffa8;
-  background: #241a38a6;
-  color: #fff;
 }
 
 .rsvp-section .section-heading {

@@ -1237,38 +1237,26 @@ function App() {
                 <p className="welcome-hero__location">Antipolo, Rizal</p>
               </div>
 
-              <div className="welcome-hero__controls">
-                {((weddingConfig.features.rsvp && rsvpOpen) || weddingConfig.features.details) && (
-                  <div className="welcome-hero__actions">
-                    {weddingConfig.features.rsvp && rsvpOpen && (
-                      <a className="welcome-hero__rsvp" href="#rsvp">RSVP</a>
-                    )}
-                    {weddingConfig.features.details && (
-                      <a className="welcome-hero__details" href="#details">Wedding details</a>
-                    )}
-                  </div>
-                )}
-                <div
-                  className="welcome-hero__indicators"
-                  aria-label="Wedding photo slideshow"
-                >
-                  {heroSlides.map((image, index) => (
-                    <button
-                      className={
-                        index === heroSlideIndex
-                          ? "welcome-hero__indicator is-active"
-                          : "welcome-hero__indicator"
-                      }
-                      type="button"
-                      key={`hero-indicator-${image}`}
-                      onClick={() => setHeroSelection({ active: index, previous: heroSlideIndex })}
-                      aria-label={`Show wedding photo ${index + 1}`}
-                      aria-current={index === heroSlideIndex ? "true" : undefined}
-                    >
-                      <span />
-                    </button>
-                  ))}
-                </div>
+              <div
+                className="welcome-hero__indicators"
+                aria-label="Wedding photo slideshow"
+              >
+                {heroSlides.map((image, index) => (
+                  <button
+                    className={
+                      index === heroSlideIndex
+                        ? "welcome-hero__indicator is-active"
+                        : "welcome-hero__indicator"
+                    }
+                    type="button"
+                    key={`hero-indicator-${image}`}
+                    onClick={() => setHeroSelection({ active: index, previous: heroSlideIndex })}
+                    aria-label={`Show wedding photo ${index + 1}`}
+                    aria-current={index === heroSlideIndex ? "true" : undefined}
+                  >
+                    <span />
+                  </button>
+                ))}
               </div>
 
               <a
