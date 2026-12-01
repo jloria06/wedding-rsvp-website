@@ -1,0 +1,343 @@
+{
+  "/images/ceremony.jpg": {
+    "webp": "/images/ceremony.webp",
+    "width": 1920,
+    "height": 1440
+  },
+  "/images/cover.jpg": {
+    "width": 1016,
+    "height": 1600,
+    "webp": "/images/cover.webp"
+  },
+  "/images/gallery-1.jpg": {
+    "width": 853,
+    "height": 1280,
+    "webp": "/images/gallery-1.webp"
+  },
+  "/images/gallery-2.jpg": {
+    "width": 960,
+    "height": 1280,
+    "webp": "/images/gallery-2.webp"
+  },
+  "/images/gallery-3.jpg": {
+    "webp": "/images/gallery-3.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/gallery-4.jpg": {
+    "webp": "/images/gallery-4.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/gallery-5.jpg": {
+    "webp": "/images/gallery-5.webp",
+    "width": 1280,
+    "height": 1920
+  },
+  "/images/hero-1.jpg": {
+    "width": 1200,
+    "height": 1600,
+    "webp": "/images/hero-1.webp"
+  },
+  "/images/hero-2.jpg": {
+    "webp": "/images/hero-2.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/hero-3.jpg": {
+    "width": 1200,
+    "height": 1600,
+    "webp": "/images/hero-3.webp"
+  },
+  "/images/hero-4.jpg": {
+    "width": 2316,
+    "height": 3088
+  },
+  "/images/hero-5.jpg": {
+    "webp": "/images/hero-5.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/portrait.jpg": {
+    "webp": "/images/portrait.webp",
+    "width": 540,
+    "height": 720
+  },
+  "/images/reception.jpg": {
+    "width": 1024,
+    "height": 683,
+    "webp": "/images/reception.webp"
+  },
+  "/images/scroll-divider-1.jpg": {
+    "width": 1536,
+    "height": 2048
+  },
+  "/images/scroll-divider-2.jpg": {
+    "width": 2316,
+    "height": 3088
+  },
+  "/images/scroll-divider-3.jpg": {
+    "webp": "/images/scroll-divider-3.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/story-1.jpg": {
+    "webp": "/images/story-1.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/story-2.jpg": {
+    "webp": "/images/story-2.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/story-3.jpg": {
+    "webp": "/images/story-3.webp",
+    "width": 1440,
+    "height": 1920
+  },
+  "/images/wedding-attire-guide.png": {
+    "webp": "/images/wedding-attire-guide.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  "/images/wedding-share-qr.png": {
+    "width": 243,
+    "height": 239
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/20": {
+    "webp": "/images/uploads/20.webp",
+    "width": 606,
+    "height": 697
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/30": {
+    "webp": "/images/uploads/30.webp",
+    "width": 1920,
+    "height": 1474
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/32": {
+    "webp": "/images/uploads/32.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/33": {
+    "webp": "/images/uploads/33.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/36": {
+    "webp": "/images/uploads/36.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/37": {
+    "webp": "/images/uploads/37.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/38": {
+    "webp": "/images/uploads/38.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/39": {
+    "webp": "/images/uploads/39.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/46": {
+    "webp": "/images/uploads/46.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/47": {
+    "webp": "/images/uploads/47.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/48": {
+    "webp": "/images/uploads/48.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/49": {
+    "webp": "/images/uploads/49.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/50": {
+    "webp": "/images/uploads/50.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/51": {
+    "webp": "/images/uploads/51.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/52": {
+    "webp": "/images/uploads/52.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/53": {
+    "webp": "/images/uploads/53.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/56": {
+    "webp": "/images/uploads/56.webp",
+    "width": 1067,
+    "height": 1600
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/58": {
+    "webp": "/images/uploads/58.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/59": {
+    "webp": "/images/uploads/59.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/62": {
+    "webp": "/images/uploads/62.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/64": {
+    "webp": "/images/uploads/64.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/65": {
+    "webp": "/images/uploads/65.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/66": {
+    "webp": "/images/uploads/66.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/67": {
+    "webp": "/images/uploads/67.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/68": {
+    "webp": "/images/uploads/68.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/69": {
+    "webp": "/images/uploads/69.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/7": {
+    "webp": "/images/uploads/7.webp",
+    "width": 1200,
+    "height": 1600
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/71": {
+    "webp": "/images/uploads/71.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/72": {
+    "webp": "/images/uploads/72.webp",
+    "width": 1067,
+    "height": 1600
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/73": {
+    "webp": "/images/uploads/73.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/74": {
+    "webp": "/images/uploads/74.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/75": {
+    "webp": "/images/uploads/75.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/76": {
+    "webp": "/images/uploads/76.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/77": {
+    "webp": "/images/uploads/77.webp",
+    "width": 1067,
+    "height": 1600
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/78": {
+    "webp": "/images/uploads/78.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/79": {
+    "webp": "/images/uploads/79.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/80": {
+    "webp": "/images/uploads/80.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/81": {
+    "webp": "/images/uploads/81.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/82": {
+    "webp": "/images/uploads/82.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/83": {
+    "webp": "/images/uploads/83.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/84": {
+    "webp": "/images/uploads/84.webp",
+    "width": 1280,
+    "height": 1920
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/85": {
+    "webp": "/images/uploads/85.webp",
+    "width": 1067,
+    "height": 1600
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/87": {
+    "webp": "/images/uploads/87.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/88": {
+    "webp": "/images/uploads/88.webp",
+    "width": 1600,
+    "height": 1067
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/89": {
+    "webp": "/images/uploads/89.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/90": {
+    "webp": "/images/uploads/90.webp",
+    "width": 1920,
+    "height": 1280
+  },
+  "https://wedding-rsvp-website-kstu.onrender.com/api/wedding-content/media/92": {
+    "webp": "/images/uploads/92.webp",
+    "width": 1920,
+    "height": 1719
+  }
+}

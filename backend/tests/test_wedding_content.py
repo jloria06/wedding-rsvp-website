@@ -6,7 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.database.base import Base
-from app.schemas.wedding_content import DEFAULT_WEDDING_CONTENT
+from app.schemas.wedding_content import DEFAULT_WEDDING_CONTENT, ImageFraming, ImagePosition
 from app.services.wedding_content import WeddingContentService
 
 
@@ -17,6 +17,7 @@ def test_wedding_content_uses_defaults_and_persists_updates() -> None:
     with Session(engine) as session:
         service = WeddingContentService(session)
         initial = service.get_content()
+        assert initial.content.image_framing == {}
         assert initial.content.ceremony.name.startswith("Diocesan Shrine")
         assert initial.content.features.rsvp is True
         assert initial.content.rsvp_mode == "automatic"
@@ -46,9 +47,13 @@ def test_wedding_content_uses_defaults_and_persists_updates() -> None:
         updated_content.gallery_items[0].caption = "Our favorite memory"
         updated_content.gallery_items[1].visible = False
 
+        framing = ImageFraming(mode="contain", mobile=ImagePosition(x=78, y=22, zoom=1.4))
+        updated_content.image_framing["hero:/api/wedding-content/media/1"] = framing
+
         service.update_content(updated_content, administrator_id=1)
         persisted = service.get_content()
 
+        assert persisted.content.image_framing["hero:/api/wedding-content/media/1"] == framing
         assert persisted.content.rsvp_deadline == "2027-02-20"
         assert persisted.content.moments_video_url == "https://youtu.be/abcdefghijk"
         assert persisted.content.rsvp_deadline_display == "February 20, 2027"
@@ -91,3 +96,10 @@ def test_rsvp_deadline_rejects_invalid_dates() -> None:
 
     with pytest.raises(ValidationError, match="YYYY-MM-DD"):
         DEFAULT_WEDDING_CONTENT.__class__.model_validate(content)
+
+
+
+@pytest.mark.parametrize("values", [{"x": -1}, {"y": 101}, {"zoom": 4}])
+def test_framing_rejects_out_of_range_values(values: dict) -> None:
+    with pytest.raises(ValidationError):
+        ImagePosition.model_validate(values)

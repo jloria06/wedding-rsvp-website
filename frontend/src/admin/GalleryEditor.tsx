@@ -1,3 +1,5 @@
+import { imageFramingKey } from "../lib/imageFraming";
+import { ImagePositionButton } from "./ImagePositionButton";
 import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from "react";
 
 import { ApiError, apiAssetUrl } from "../lib/api";
@@ -35,7 +37,7 @@ export function GalleryEditor({
 
     try {
       for (const file of files) {
-        const response = await uploadAdministratorMedia(accessToken, file);
+        const response = await uploadAdministratorMedia(accessToken, file, content.imageFraming !== undefined);
         uploaded.push({
           image: response.url,
           caption: "",
@@ -166,6 +168,16 @@ export function GalleryEditor({
             </label>
             {canManage ? (
               <div className="admin-gallery-actions">
+                {content.imageFraming !== undefined && <ImagePositionButton url={item.image} accessToken={accessToken}
+                  galleryIndex={content.galleryItems.slice(0, index).filter((entry) => entry.visible).length} galleryCount={visibleCount} label={item.alt || "gallery photo"} section="gallery"
+                  value={content.imageFraming?.[imageFramingKey("gallery", item.image)]}
+                  onSave={(framing) => setContent((current) => {
+                    const key = imageFramingKey("gallery", item.image);
+                    const imageFraming = { ...current.imageFraming };
+                    if (framing) imageFraming[key] = framing;
+                    else delete imageFraming[key];
+                    return { ...current, imageFraming };
+                  })} />}
                 <button type="button" onClick={() => moveItem(index, -1)} disabled={index === 0}>
                   Move up
                 </button>

@@ -8,3 +8,6 @@ class MediaUploadResponse(BaseModel):
     filename: str
     content_type: str
     size_bytes: int
+    width: int | None = None
+    height: int | None = None
+    optimized_size_bytes: int | None = None

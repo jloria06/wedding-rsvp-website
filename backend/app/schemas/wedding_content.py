@@ -64,7 +64,26 @@ class FeatureSwitches(ContentModel):
     rsvp: bool = True
 
 
+class ImagePosition(ContentModel):
+    x: float = Field(default=50, ge=0, le=100)
+    y: float = Field(default=50, ge=0, le=100)
+    zoom: float = Field(default=1, ge=1, le=3)
+
+
+class ImageFraming(ContentModel):
+    mode: Literal["cover", "contain"] = "cover"
+    desktop: ImagePosition = Field(default_factory=ImagePosition)
+    tablet: ImagePosition = Field(default_factory=ImagePosition)
+    mobile: ImagePosition = Field(default_factory=ImagePosition)
+
+
 class WeddingContentPayload(ContentModel):
+    image_framing: dict[str, ImageFraming] = Field(
+        alias="imageFraming", default_factory=dict, max_length=1000
+    )
+    dress_code_image: str = Field(
+        alias="dressCodeImage", default="/images/wedding-attire-guide.png", max_length=500
+    )
     cover_image: str = Field(
         alias="coverImage", default="/images/cover.jpg", max_length=500
     )

@@ -1,0 +1,60 @@
+.image-position-editor {
+  width: min(56rem, calc(100% - 2rem));
+  max-height: 90dvh;
+  border: 1px solid #c8bdd8;
+  border-radius: 1rem;
+  padding: 1.25rem;
+  color: #292139;
+  background: #fffdf9;
+}
+.image-position-editor::backdrop { background: #211a32a8; }
+.image-position-editor label { display: block; margin-block: 0.75rem; }
+.image-position-editor input[type="range"] { display: block; width: min(100%, 27rem); }
+.image-position-devices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.75rem; }
+.image-position-devices button { padding: 0.35rem 0.65rem; }
+.image-position-devices button[aria-pressed="true"] { background: #d9caee; }
+.image-position-comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.image-position-comparison figure { margin: 0; min-width: 0; }
+.image-position-comparison figure > img { display: block; width: 100%; max-height: 320px; object-fit: contain; }
+.image-position-frame {
+  position: relative;
+  width: min(100%, calc(320px * var(--frame-ratio)));
+  aspect-ratio: var(--frame-ratio);
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background: #2b2339;
+}
+.image-position-frame:active { cursor: grabbing; }
+.image-position-frame img { width: 100%; height: 100%; display: block; }
+.image-position-frame[data-device="desktop"] img {
+  --image-position: var(--image-desktop-position);
+  --image-zoom: var(--image-desktop-zoom);
+}
+.image-position-frame[data-device="tablet"] img {
+  --image-position: var(--image-tablet-position);
+  --image-zoom: var(--image-tablet-zoom);
+}
+.image-position-frame[data-device="mobile"] img {
+  --image-position: var(--image-mobile-position);
+  --image-zoom: var(--image-mobile-zoom);
+}
+.image-position-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent 33%, #fff9 33%, #fff9 33.4%, transparent 33.4%, transparent 66%, #fff9 66%, #fff9 66.4%, transparent 66.4%),
+    linear-gradient(to bottom, transparent 33%, #fff9 33%, #fff9 33.4%, transparent 33.4%, transparent 66%, #fff9 66%, #fff9 66.4%, transparent 66.4%);
+}
+.image-position-marker {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #2b2339;
+  pointer-events: none;
+}

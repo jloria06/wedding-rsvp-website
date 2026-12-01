@@ -1,3 +1,5 @@
+import { imageFramingKey, type ImageFraming } from "./lib/imageFraming";
+import { WeddingImage, weddingImageSource } from "./components/WeddingImage";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { InvitationVerificationForm } from "./components/InvitationVerificationForm";
@@ -94,6 +96,7 @@ type PhotoDividerProps = {
   eyebrow: string;
   title: string;
   position?: string;
+  framing?: ImageFraming;
 };
 
 function PhotoDivider({
@@ -101,14 +104,18 @@ function PhotoDivider({
   eyebrow,
   title,
   position = "center",
+  framing,
 }: PhotoDividerProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [parallaxOffset, setParallaxOffset] = useState(0);
+  const mediaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let frameId = 0;
+    let visible = false;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
     function updateParallax() {
+      frameId = 0;
       const section = sectionRef.current;
 
       if (!section) {
@@ -125,15 +132,20 @@ function PhotoDivider({
 
       const clamped = Math.max(-1, Math.min(1, normalized));
 
-      setParallaxOffset(clamped * 48);
+      mediaRef.current?.style.setProperty("--parallax-offset", (clamped * 48) + "px");
     }
 
     function requestUpdate() {
-      window.cancelAnimationFrame(frameId);
-      frameId = window.requestAnimationFrame(updateParallax);
+      if (visible && !reduced.matches && !frameId) {
+        frameId = window.requestAnimationFrame(updateParallax);
+      }
     }
 
-    updateParallax();
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      requestUpdate();
+    });
+    if (sectionRef.current) observer.observe(sectionRef.current);
 
     window.addEventListener("scroll", requestUpdate, {
       passive: true,
@@ -141,6 +153,7 @@ function PhotoDivider({
     window.addEventListener("resize", requestUpdate);
 
     return () => {
+      observer.disconnect();
       window.cancelAnimationFrame(frameId);
       window.removeEventListener("scroll", requestUpdate);
       window.removeEventListener("resize", requestUpdate);
@@ -153,13 +166,13 @@ function PhotoDivider({
       className="photo-divider reveal-on-scroll"
       aria-label={title}
     >
-      <div className="photo-divider__media" aria-hidden="true">
-        <img
+      <div ref={mediaRef} className="photo-divider__media" aria-hidden="true">
+        <WeddingImage
           src={image}
+          framing={framing}
           alt=""
           style={{
             objectPosition: position,
-            transform: `translate3d(0, ${parallaxOffset}px, 0) scale(1.1)`,
           }}
         />
       </div>
@@ -178,19 +191,113 @@ function PhotoDivider({
   );
 }
 
-function StoryImageSlideshow({ images, title }: { images: string[]; title: string }) {
+function StoryImageSlideshow({ images, title, framing }: { images: string[]; title: string; framing: (image: string) => ImageFraming | undefined }) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const imageFrame = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setActiveIndex(0);
-    if (images.length <= 1) return;
+    const frame = imageFrame.current;
+    if (!frame || images.length <= 1) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    observer.observe(frame);
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % images.length);
+      if (visible && !document.hidden && !reduced.matches) {
+        setActiveIndex((current) => (current + 1) % images.length);
+      }
     }, 5000);
-    return () => window.clearInterval(timer);
+    return () => {
+      observer.disconnect();
+      window.clearInterval(timer);
+    };
   }, [images]);
 
-  return <div className="story-card__image">{images.map((image, index) => <img className={index === activeIndex ? "is-active" : ""} src={apiAssetUrl(image)} alt={index === activeIndex ? title : ""} aria-hidden={index === activeIndex ? undefined : true} key={`${image}-${index}`} />)}{images.length > 1 ? <div className="story-card__dots" aria-label={`${title} photo ${activeIndex + 1} of ${images.length}`}>{images.map((_, index) => <button type="button" className={index === activeIndex ? "is-active" : ""} onClick={() => setActiveIndex(index)} aria-label={`Show photo ${index + 1}`} key={index} />)}</div> : null}</div>;
+  return <div className="story-card__image" ref={imageFrame}>{images.map((image, index) => <WeddingImage className={index === activeIndex ? "is-active" : ""} src={index === activeIndex ? apiAssetUrl(image) : undefined} framing={framing(image)} alt={index === activeIndex ? title : ""} aria-hidden={index === activeIndex ? undefined : true} key={`${image}-${index}`} />)}{images.length > 1 ? <div className="story-card__dots" aria-label={`${title} photo ${activeIndex + 1} of ${images.length}`}>{images.map((_, index) => <button type="button" className={index === activeIndex ? "is-active" : ""} onClick={() => setActiveIndex(index)} aria-label={`Show photo ${index + 1}`} key={index} />)}</div> : null}</div>;
+}
+
+function WeddingCountdown({ weddingDate }: { weddingDate: Date }) {
+  const [countdown, setCountdown] = useState({
+    months: 0,
+    days: 0,
+    hours: 0,
+    minutes: 0,
+    seconds: 0,
+  });
+
+  useEffect(() => {
+    function updateCountdown() {
+      const now = new Date();
+      const difference = weddingDate.getTime() - now.getTime();
+
+      if (difference <= 0) {
+        setCountdown({
+          months: 0,
+          days: 0,
+          hours: 0,
+          minutes: 0,
+          seconds: 0,
+        });
+        return;
+      }
+
+      let months =
+        (weddingDate.getFullYear() - now.getFullYear()) * 12 +
+        weddingDate.getMonth() -
+        now.getMonth();
+      const monthAnchor = new Date(now);
+      monthAnchor.setMonth(monthAnchor.getMonth() + months);
+
+      if (monthAnchor > weddingDate) {
+        months -= 1;
+        monthAnchor.setMonth(monthAnchor.getMonth() - 1);
+      }
+
+      const remainingDifference = weddingDate.getTime() - monthAnchor.getTime();
+
+      setCountdown({
+        months,
+        days: Math.floor(remainingDifference / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((remainingDifference / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((remainingDifference / (1000 * 60)) % 60),
+        seconds: Math.floor((remainingDifference / 1000) % 60),
+      });
+    }
+
+    updateCountdown();
+
+    const timer = window.setInterval(updateCountdown, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [weddingDate]);
+
+  return (
+    <div className="countdown reveal-on-scroll reveal-scale">
+      <div>
+        <strong>{countdown.months}</strong>
+        <span>Months</span>
+      </div>
+      <div>
+        <strong>{countdown.days}</strong>
+        <span>Days</span>
+      </div>
+      <div>
+        <strong>{String(countdown.hours).padStart(2, "0")}</strong>
+        <span>Hours</span>
+      </div>
+      <div>
+        <strong>{String(countdown.minutes).padStart(2, "0")}</strong>
+        <span>Minutes</span>
+      </div>
+      <div>
+        <strong>{String(countdown.seconds).padStart(2, "0")}</strong>
+        <span>Seconds</span>
+      </div>
+    </div>
+  );
 }
 
 /* =========================================================
@@ -247,6 +354,9 @@ function App() {
   const [rsvpOpen, setRsvpOpen] = useState(
     isRsvpOpenFromContent(DEFAULT_WEDDING_CONFIG),
   );
+  function framing(placement: string, url: string) {
+    return weddingConfig.imageFraming?.[imageFramingKey(placement, url)];
+  }
   const heroSlides = weddingConfig.heroImages.map(apiAssetUrl);
   const scrollDividerImages = weddingConfig.dividerImages.map(apiAssetUrl);
   const galleryItems = weddingConfig.galleryItems.filter((item) => item.visible);
@@ -283,19 +393,18 @@ function App() {
      CINEMATIC HERO STATE
   ------------------------------------------------------- */
 
-  const [heroSlideIndex, setHeroSlideIndex] = useState(0);
-
-  /* -------------------------------------------------------
-     COUNTDOWN STATE
-  ------------------------------------------------------- */
-
-  const [countdown, setCountdown] = useState({
-    months: 0,
-    days: 0,
-    hours: 0,
-    minutes: 0,
-    seconds: 0,
-  });
+  const [heroSelection, setHeroSelection] = useState({ active: 0, previous: -1 });
+  const heroSlideIndex = heroSelection.active % heroSlides.length;
+  const heroRef = useRef<HTMLDivElement>(null);
+  const coverSource = apiAssetUrl(weddingConfig.coverImage);
+  const firstHero = heroSlides[0];
+  const [loadedCover, setLoadedCover] = useState("");
+  useEffect(() => {
+    if (!firstHero || invitationOpened || loadedCover !== coverSource) return;
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = weddingImageSource(firstHero);
+  }, [firstHero, coverSource, loadedCover, invitationOpened]);
 
   /* -------------------------------------------------------
      RSVP STATE
@@ -341,36 +450,9 @@ function App() {
       });
   }, []);
 
-  /* =======================================================
-     INITIAL LOADING SCREEN
-
-     Matches the reference video's ivory opening treatment.
-     It waits for the browser load event and keeps the loader
-     visible briefly so the transition feels intentional.
-  ======================================================= */
-
   useEffect(() => {
-    let timer: number | undefined;
-
-    function finishLoading() {
-      timer = window.setTimeout(() => {
-        setSiteReady(true);
-      }, 850);
-    }
-
-    if (document.readyState === "complete") {
-      finishLoading();
-    } else {
-      window.addEventListener("load", finishLoading, { once: true });
-    }
-
-    return () => {
-      window.removeEventListener("load", finishLoading);
-
-      if (timer !== undefined) {
-        window.clearTimeout(timer);
-      }
-    };
+    const frame = requestAnimationFrame(() => setSiteReady(true));
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   /* =======================================================
@@ -484,58 +566,6 @@ function App() {
     [weddingConfig.entourageGroups],
   );
   /* =======================================================
-     LIVE WEDDING COUNTDOWN
-  ======================================================= */
-
-  useEffect(() => {
-    function updateCountdown() {
-      const now = new Date();
-      const difference = weddingDate.getTime() - now.getTime();
-
-      if (difference <= 0) {
-        setCountdown({
-          months: 0,
-          days: 0,
-          hours: 0,
-          minutes: 0,
-          seconds: 0,
-        });
-        return;
-      }
-
-      let months =
-        (weddingDate.getFullYear() - now.getFullYear()) * 12 +
-        weddingDate.getMonth() -
-        now.getMonth();
-      const monthAnchor = new Date(now);
-      monthAnchor.setMonth(monthAnchor.getMonth() + months);
-
-      if (monthAnchor > weddingDate) {
-        months -= 1;
-        monthAnchor.setMonth(monthAnchor.getMonth() - 1);
-      }
-
-      const remainingDifference = weddingDate.getTime() - monthAnchor.getTime();
-
-      setCountdown({
-        months,
-        days: Math.floor(remainingDifference / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((remainingDifference / (1000 * 60 * 60)) % 24),
-        minutes: Math.floor((remainingDifference / (1000 * 60)) % 60),
-        seconds: Math.floor((remainingDifference / 1000) % 60),
-      });
-    }
-
-    updateCountdown();
-
-    const timer = window.setInterval(updateCountdown, 1000);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [weddingDate]);
-
-  /* =======================================================
      CINEMATIC HERO SLIDESHOW
 
      Starts only after the invitation has been opened.
@@ -547,11 +577,22 @@ function App() {
       return;
     }
 
+    const hero = heroRef.current;
+    if (!hero) return;
+    let visible = false;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    observer.observe(hero);
     const slideTimer = window.setInterval(() => {
-      setHeroSlideIndex((current) => (current + 1) % heroSlides.length);
+      if (!visible || document.hidden || reduced.matches) return;
+      setHeroSelection(({ active }) => ({
+        previous: active % heroSlides.length,
+        active: (active + 1) % heroSlides.length,
+      }));
     }, 4800);
 
     return () => {
+      observer.disconnect();
       window.clearInterval(slideTimer);
     };
   }, [invitationOpened, heroSlides.length]);
@@ -565,8 +606,7 @@ function App() {
       return;
     }
 
-    const elements =
-      document.querySelectorAll<HTMLElement>(".reveal-on-scroll");
+    const elements = document.querySelectorAll<HTMLElement>(".reveal-on-scroll:not(.is-visible)");
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -580,7 +620,7 @@ function App() {
         });
       },
       {
-        threshold: 0.14,
+        threshold: 0.04,
         rootMargin: "0px 0px -55px 0px",
       },
     );
@@ -592,7 +632,7 @@ function App() {
     return () => {
       observer.disconnect();
     };
-  }, [invitationOpened, siteReady]);
+  }, [invitationOpened, siteReady, weddingConfig]);
 
   /* =======================================================
      PHOTO LIGHTBOX KEYBOARD CONTROLS
@@ -643,7 +683,12 @@ function App() {
       "rsvp",
     ];
 
+    let frame = 0;
+    let previousSection: string | undefined;
+    let previousScrolled: boolean | undefined;
+    let previousBackToTop: boolean | undefined;
     function updateScrollState() {
+      frame = 0;
       const navigationOffset = 160;
       let currentSection = "welcome";
 
@@ -659,16 +704,32 @@ function App() {
         }
       });
 
-      setActiveSection(currentSection);
-      setIsScrolled(window.scrollY > 40);
-      setShowBackToTop(window.scrollY > 650);
+      const scrollY = window.scrollY;
+      const scrolled = scrollY > 40;
+      const backToTop = scrollY > 650;
+      if (currentSection !== previousSection) {
+        previousSection = currentSection;
+        setActiveSection(currentSection);
+      }
+      if (scrolled !== previousScrolled) {
+        previousScrolled = scrolled;
+        setIsScrolled(scrolled);
+      }
+      if (backToTop !== previousBackToTop) {
+        previousBackToTop = backToTop;
+        setShowBackToTop(backToTop);
+      }
     }
 
     updateScrollState();
-    window.addEventListener("scroll", updateScrollState, { passive: true });
+    function scheduleScrollState() {
+      if (!frame) frame = requestAnimationFrame(updateScrollState);
+    }
+    window.addEventListener("scroll", scheduleScrollState, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", updateScrollState);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scheduleScrollState);
     };
   }, [invitationOpened]);
 
@@ -803,8 +864,8 @@ function App() {
     }
   }
 
-  async function openInvitation() {
-    await startMusic();
+  function openInvitation() {
+    void startMusic();
     if (new URLSearchParams(window.location.search).get("invite")?.trim()) {
       window.scrollTo({ top: 0, behavior: "instant" });
     }
@@ -839,7 +900,7 @@ function App() {
         ref={audioRef}
         src="/audio/wedding-song.mp3"
         loop
-        preload="auto"
+        preload="none"
         onPlay={() => setIsMusicPlaying(true)}
         onPause={() => setIsMusicPlaying(false)}
         onEnded={() => setIsMusicPlaying(false)}
@@ -850,14 +911,14 @@ function App() {
            PART 01: INVITATION COVER
         ================================================= */
         <main className="invitation-cover">
-          <div className="invitation-cover__background" style={{ backgroundImage: `url("${apiAssetUrl(weddingConfig.coverImage)}")` }} />
+          <WeddingImage className="invitation-cover__background" src={coverSource} framing={framing("cover", weddingConfig.coverImage)} fallback={DEFAULT_WEDDING_CONFIG.coverImage} alt="" loading="eager" fetchPriority="high" onLoad={() => setLoadedCover(coverSource)} />
           <div className="invitation-cover__overlay" />
 
           <section className="invitation-cover__content">
             <p className="invitation-cover__eyebrow">YOU ARE INVITED</p>
 
             <div className="invitation-cover__portrait">
-              <img src={apiAssetUrl(weddingConfig.portraitImage)} alt="John Paul and Joyce" />
+              <WeddingImage src={apiAssetUrl(weddingConfig.portraitImage)} framing={framing("portrait", weddingConfig.portraitImage)} fallback={DEFAULT_WEDDING_CONFIG.portraitImage} loading="eager" alt="John Paul and Joyce" />
 
               <div className="invitation-cover__monogram">
                 JP <span>&</span> Joyce
@@ -923,8 +984,8 @@ function App() {
                 className="photo-lightbox__content"
                 onClick={(event) => event.stopPropagation()}
               >
-                <img
-                  src={galleryImages[lightboxIndex]}
+                <WeddingImage
+                  src={galleryImages[lightboxIndex]} loading="eager"
                   alt={galleryItems[lightboxIndex]?.alt || `John Paul and Joyce wedding moment ${lightboxIndex + 1}`}
                 />
 
@@ -1092,17 +1153,18 @@ function App() {
                 - slideshow progress indicators
             ============================================= */}
 
-            <div className="welcome-hero">
+            <div className="welcome-hero" ref={heroRef}>
               <div className="welcome-hero__slides" aria-hidden="true">
                 {heroSlides.map((image, index) => (
-                  <div
-                    className={`welcome-hero__slide${
-                      index === heroSlideIndex ? " is-active" : ""
-                    }`}
-                    key={`${image}-${index}`}
-                    style={{
-                      backgroundImage: `url("${image}")`,
-                    }}
+                  <WeddingImage
+                    className={index === heroSlideIndex ? "welcome-hero__slide is-active" : "welcome-hero__slide"}
+                    key={index}
+                    src={index === heroSlideIndex || index === heroSelection.previous ? image : undefined}
+                    framing={framing("hero", weddingConfig.heroImages[index])}
+                    fallback={DEFAULT_WEDDING_CONFIG.heroImages[index % DEFAULT_WEDDING_CONFIG.heroImages.length]}
+                    alt=""
+                    loading="eager"
+                    fetchPriority={index === heroSlideIndex ? "high" : "auto"}
                   />
                 ))}
               </div>
@@ -1153,7 +1215,7 @@ function App() {
                     }
                     type="button"
                     key={`hero-indicator-${image}`}
-                    onClick={() => setHeroSlideIndex(index)}
+                    onClick={() => setHeroSelection({ active: index, previous: heroSlideIndex })}
                     aria-label={`Show wedding photo ${index + 1}`}
                     aria-current={index === heroSlideIndex ? "true" : undefined}
                   >
@@ -1219,8 +1281,9 @@ function App() {
                       onClick={() => setLightboxIndex(index)}
                       aria-label={`Open wedding photo ${index + 1}`}
                     >
-                      <img
+                      <WeddingImage
                         src={image}
+                        framing={framing("gallery", galleryItems[index].image)}
                         alt={galleryItems[index]?.alt || `John Paul and Joyce wedding moment ${index + 1}`}
                       />
 
@@ -1258,8 +1321,8 @@ function App() {
                       onClick={playMomentsVideo}
                       aria-label="Play John Paul and Joyce wedding video"
                     >
-                      <img
-                        src={`https://img.youtube.com/vi/${getYouTubeVideoId(weddingConfig.momentsVideoUrl)}/maxresdefault.jpg`}
+                      <WeddingImage
+                        src={`https://img.youtube.com/vi/${getYouTubeVideoId(weddingConfig.momentsVideoUrl)}/hqdefault.jpg`}
                         alt="John Paul and Joyce Our Moments video"
                       />
                       <span className="moments-video__shade" />
@@ -1306,7 +1369,7 @@ function App() {
             <div className="story-section__timeline">
               {weddingConfig.storyItems.map((item, index) => (
                 <article className={`story-card${index % 2 ? " story-card--reverse reveal-on-scroll reveal-right" : " reveal-on-scroll reveal-left"}`} key={`${item.title}-${index}`}>
-                  <StoryImageSlideshow images={item.images.length ? item.images : [item.image]} title={item.title} />
+                  <StoryImageSlideshow images={item.images.length ? item.images : [item.image]} title={item.title} framing={(image) => framing("story-" + index, image)} />
                   <div className="story-card__content"><span className="story-card__number">{String(index + 1).padStart(2, "0")}</span><p className="story-card__eyebrow">{item.eyebrow}</p><h3>{item.title}</h3><p>{item.body}</p></div>
                 </article>
               ))}
@@ -1321,6 +1384,7 @@ function App() {
 
           <PhotoDivider
             image={scrollDividerImages[0]}
+            framing={framing("divider-0", weddingConfig.dividerImages[0])}
             eyebrow="OUR JOURNEY"
             title="The days that became memories."
             position="center center"
@@ -1340,33 +1404,14 @@ function App() {
               </span>
             </div>
 
-            <div className="countdown reveal-on-scroll reveal-scale">
-              <div>
-                <strong>{countdown.months}</strong>
-                <span>Months</span>
-              </div>
-              <div>
-                <strong>{countdown.days}</strong>
-                <span>Days</span>
-              </div>
-              <div>
-                <strong>{String(countdown.hours).padStart(2, "0")}</strong>
-                <span>Hours</span>
-              </div>
-              <div>
-                <strong>{String(countdown.minutes).padStart(2, "0")}</strong>
-                <span>Minutes</span>
-              </div>
-              <div>
-                <strong>{String(countdown.seconds).padStart(2, "0")}</strong>
-                <span>Seconds</span>
-              </div>
-            </div>
+            <WeddingCountdown weddingDate={weddingDate} />
 
             <div className="venue-grid">
               <article className="venue-card reveal-on-scroll reveal-up">
-                <img
+                <WeddingImage
                   src={apiAssetUrl(weddingConfig.ceremony.image)}
+                  framing={framing("ceremony", weddingConfig.ceremony.image)}
+                  fallback={DEFAULT_WEDDING_CONFIG.ceremony.image}
                   alt={weddingConfig.ceremony.name}
                 />
                 <div className="venue-card__overlay" />
@@ -1387,8 +1432,10 @@ function App() {
               </article>
 
               <article className="venue-card reveal-on-scroll reveal-up">
-                <img
+                <WeddingImage
                   src={apiAssetUrl(weddingConfig.reception.image)}
+                  framing={framing("reception", weddingConfig.reception.image)}
+                  fallback={DEFAULT_WEDDING_CONFIG.reception.image}
                   alt={weddingConfig.reception.name}
                 />
                 <div className="venue-card__overlay" />
@@ -1474,6 +1521,7 @@ function App() {
 
           <PhotoDivider
             image={scrollDividerImages[1]}
+            framing={framing("divider-1", weddingConfig.dividerImages[1])}
             eyebrow="OUR MEMORIES"
             title="Little moments, forever remembered."
             position="center center"
@@ -1543,6 +1591,7 @@ function App() {
 
           <PhotoDivider
             image={scrollDividerImages[2]}
+            framing={framing("divider-2", weddingConfig.dividerImages[2])}
             eyebrow="OUR FOREVER"
             title="A beautiful new chapter begins."
             position="center center"
@@ -1563,8 +1612,10 @@ function App() {
             </div>
 
             <div className="dresscode-guide reveal-on-scroll reveal-scale">
-              <img
-                src="/images/wedding-attire-guide.png"
+              <WeddingImage
+                src={apiAssetUrl(weddingConfig.dressCodeImage || "/images/wedding-attire-guide.png")}
+                framing={framing("dress", weddingConfig.dressCodeImage || "/images/wedding-attire-guide.png")}
+                fallback="/images/wedding-attire-guide.png"
                 alt="Wedding attire guide in violet, lavender, blush, and soft pink"
               />
             </div>
@@ -1608,6 +1659,7 @@ function App() {
 
           {scrollDividerImages[3] ? <PhotoDivider
             image={scrollDividerImages[3]}
+            framing={framing("divider-3", weddingConfig.dividerImages[3])}
             eyebrow="MORE OF OUR STORY"
             title="The moments we will always treasure."
             position="center center"
@@ -1657,7 +1709,7 @@ function App() {
                   key={method.title}
                 >
                   {method.qr ? (
-                    <img
+                    <WeddingImage
                       className="gift-qr-card__image"
                       src={apiAssetUrl(method.qr)}
                       alt={`${method.title} payment QR code`}
@@ -1774,7 +1826,7 @@ function App() {
                 rel="noreferrer"
                 aria-label="Open our wedding gallery"
               >
-                <img
+                <WeddingImage
                   src="/images/wedding-share-qr.png"
                   alt="QR code for John Paul and Joyce wedding gallery"
                 />
@@ -1802,6 +1854,7 @@ function App() {
 
           {scrollDividerImages[4] ? <PhotoDivider
             image={scrollDividerImages[4]}
+            framing={framing("divider-4", weddingConfig.dividerImages[4])}
             eyebrow="CELEBRATE WITH US"
             title="We cannot wait to share this day with you."
             position="center center"

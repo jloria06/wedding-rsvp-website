@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   useCallback,
   useEffect,
@@ -21,17 +22,18 @@ import {
   loginAdministrator,
 } from "./api";
 import "./admin.css";
-import { GuestManagement } from "./GuestManagement";
-import { RSVPManagement } from "./RSVPManagement";
-import { WeddingPlanner } from "./WeddingPlanner";
-import { ContentManagement } from "./ContentManagement";
-import { SeatingManagement } from "./SeatingManagement";
-import { ReportsManagement } from "./ReportsManagement";
-import { AuditLogsManagement } from "./AuditLogsManagement";
-import { AdministratorManagement } from "./AdministratorManagement";
-import { CheckInManagement } from "./CheckInManagement";
 import { clearOfflineCheckInStorage } from "./offlineCheckInStorage";
 import type { AdminProfile, DashboardStatistics } from "./types";
+
+const GuestManagement = lazy(() => import("./GuestManagement").then((module) => ({ default: module.GuestManagement })));
+const RSVPManagement = lazy(() => import("./RSVPManagement").then((module) => ({ default: module.RSVPManagement })));
+const WeddingPlanner = lazy(() => import("./WeddingPlanner").then((module) => ({ default: module.WeddingPlanner })));
+const ContentManagement = lazy(() => import("./ContentManagement").then((module) => ({ default: module.ContentManagement })));
+const SeatingManagement = lazy(() => import("./SeatingManagement").then((module) => ({ default: module.SeatingManagement })));
+const ReportsManagement = lazy(() => import("./ReportsManagement").then((module) => ({ default: module.ReportsManagement })));
+const AuditLogsManagement = lazy(() => import("./AuditLogsManagement").then((module) => ({ default: module.AuditLogsManagement })));
+const AdministratorManagement = lazy(() => import("./AdministratorManagement").then((module) => ({ default: module.AdministratorManagement })));
+const CheckInManagement = lazy(() => import("./CheckInManagement").then((module) => ({ default: module.CheckInManagement })));
 
 function friendlyRole(role: AdminProfile["role"]): string {
   return role.replace("_", " ");
@@ -469,6 +471,7 @@ function AdminLayout({
           </div>
         </header>
 
+        <Suspense fallback={<div className="admin-loading" role="status">Loading...</div>}>
         {location.pathname.startsWith("/admin/guests") ? (
           <GuestManagement accessToken={accessToken} role={profile.role} />
         ) : location.pathname.startsWith("/admin/rsvps") ? (
@@ -532,6 +535,7 @@ function AdminLayout({
             ) : null}
           </>
         )}
+        </Suspense>
       </main>
     </div>
   );

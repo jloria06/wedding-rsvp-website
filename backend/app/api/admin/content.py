@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, UploadFile
+from fastapi import APIRouter, Depends, File, Response, UploadFile
 from sqlalchemy.orm import Session
 
 from app.database.session import get_database_session
@@ -51,18 +51,34 @@ def update_content(
     return response
 
 
+@router.get("/media/{asset_id}/original", response_class=Response)
+def get_original_image(
+    asset_id: int,
+    current_administrator: DashboardAdministrator,
+    database_session: DatabaseSession,
+) -> Response:
+    asset = MediaAssetService(database_session).get(asset_id)
+    return Response(
+        content=asset.data,
+        media_type=asset.content_type,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
+
+
 @router.post("/media", response_model=MediaUploadResponse, status_code=201)
-async def upload_content_image(
+def upload_content_image(
     current_administrator: GuestManager,
     database_session: DatabaseSession,
     image: Annotated[UploadFile, File()],
+    optimize: bool = False,
 ) -> MediaUploadResponse:
-    data = await image.read(MAX_IMAGE_BYTES + 1)
+    data = image.file.read(MAX_IMAGE_BYTES + 1)
     response = MediaAssetService(database_session).create_image(
         filename=image.filename or "image",
         content_type=image.content_type or "application/octet-stream",
         data=data,
         administrator_id=current_administrator.id,
+        optimize=optimize,
     )
     AdminAuditService(database_session).record(
         current_administrator,

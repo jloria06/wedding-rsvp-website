@@ -21,10 +21,10 @@ def get_wedding_content(database_session: DatabaseSession) -> WeddingContentResp
 def get_wedding_content_image(
     asset_id: int, database_session: DatabaseSession
 ) -> Response:
-    asset = MediaAssetService(database_session).get(asset_id)
+    data, content_type = MediaAssetService(database_session).get_public_image(asset_id)
     return Response(
-        content=asset.data,
-        media_type=asset.content_type,
+        content=data,
+        media_type=content_type,
         headers={
             "Cache-Control": "public, max-age=31536000, immutable",
             "X-Content-Type-Options": "nosniff",

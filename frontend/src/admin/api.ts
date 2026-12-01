@@ -252,8 +252,9 @@ export type MediaUploadResponse = {
 export function uploadAdministratorMedia(
   accessToken: string,
   file: File,
+  optimize = true,
 ): Promise<MediaUploadResponse> {
-  return apiUpload<MediaUploadResponse>("/admin/content/media", file, accessToken);
+  return apiUpload<MediaUploadResponse>(optimize ? "/admin/content/media?optimize=true" : "/admin/content/media", file, accessToken);
 }
 
 export function getAdministratorSeating(accessToken: string): Promise<SeatingOverview> {

@@ -1,3 +1,6 @@
+import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
+import { imageFramingKey, type ImageFraming, type ImageSection } from "../lib/imageFraming";
+import { ImagePositionButton } from "./ImagePositionButton";
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 
 import { ApiError, apiAssetUrl } from "../lib/api";
@@ -33,6 +36,7 @@ export function ContentManagement({
   const [content, setContent] = useState<WeddingContent>(defaultWeddingContent);
   const [activeSection, setActiveSection] = useState<ContentTab>(initialSection);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingHeroImages, setIsUploadingHeroImages] = useState(false);
   const [heroUploadError, setHeroUploadError] = useState("");
@@ -43,6 +47,7 @@ export function ContentManagement({
   const [successMessage, setSuccessMessage] = useState("");
   const [activeEntourageGroup, setActiveEntourageGroup] = useState(0);
   const canManage = role !== "viewer";
+  const supportsImageFraming = content.imageFraming !== undefined;
 
   useEffect(() => {
     setActiveSection(initialSection);
@@ -50,8 +55,15 @@ export function ContentManagement({
 
   useEffect(() => {
     let active = true;
+    setIsLoading(true);
+    setHasLoaded(false);
+    setErrorMessage("");
     getAdministratorContent(accessToken)
-      .then((response) => { if (active) setContent(response.content); })
+      .then((response) => {
+        if (!active) return;
+        setContent(response.content);
+        setHasLoaded(true);
+      })
       .catch((error) => { if (active) setErrorMessage(error instanceof ApiError ? error.message : "Wedding content could not be loaded."); })
       .finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
@@ -59,6 +71,7 @@ export function ContentManagement({
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
+    if (!hasLoaded || !canManage) return;
     setIsSaving(true);
     setErrorMessage("");
     setSuccessMessage("");
@@ -78,7 +91,7 @@ export function ContentManagement({
     const uploadedImages: string[] = [];
     try {
       for (const file of files) {
-        const response = await uploadAdministratorMedia(accessToken, file);
+        const response = await uploadAdministratorMedia(accessToken, file, supportsImageFraming);
         uploadedImages.push(response.url);
       }
       setContent((current) => ({...current, heroImages:[...current.heroImages, ...uploadedImages]}));
@@ -105,7 +118,7 @@ export function ContentManagement({
     const uploadedImages: string[] = [];
     try {
       for (const file of files) {
-        const response = await uploadAdministratorMedia(accessToken, file);
+        const response = await uploadAdministratorMedia(accessToken, file, supportsImageFraming);
         uploadedImages.push(response.url);
       }
     } catch (error) {
@@ -120,12 +133,14 @@ export function ContentManagement({
   }
 
   if (isLoading) return <p className="admin-table-message">Loading wedding content...</p>;
+  if (!hasLoaded) return <p className="admin-error" role="alert">{errorMessage}</p>;
 
   return (
     <section className="admin-guests admin-content" aria-labelledby="content-management-title">
       <div className="admin-section-heading"><div><p className="admin-status-label">Content manager</p><h2 id="content-management-title">Wedding content</h2><p>Manage every public website section from one place.</p></div></div>
       {errorMessage ? <p className="admin-error" role="alert">{errorMessage}</p> : null}
       {successMessage ? <p className="admin-success" role="status">{successMessage}</p> : null}
+      <ImageFramingContext.Provider value={{ content, setContent }}>
       <form className="admin-content-form" onSubmit={save}>
         <nav className="admin-content-tabs" aria-label="Wedding content sections">
           {contentTabs.map(([key, label]) => (
@@ -152,11 +167,17 @@ export function ContentManagement({
         <ContentSection title="Website images">
           <p className="admin-content-help">JPEG, PNG, or WebP, up to 5 MB. Uploading replaces the selected image after you save the website content.</p>
           <div className="admin-media-grid">
-            <ImageField label="Invitation background" value={content.coverImage} accessToken={accessToken} disabled={!canManage} onChange={(coverImage) => setContent({...content, coverImage})} />
-            <ImageField label="Invitation portrait" value={content.portraitImage} accessToken={accessToken} disabled={!canManage} onChange={(portraitImage) => setContent({...content, portraitImage})} />
+            <ImageField placement="cover" section="cover" label="Invitation background" value={content.coverImage} accessToken={accessToken} disabled={!canManage} onChange={(coverImage) => setContent({...content, coverImage})} />
+            <ImageField placement="portrait" section="portrait" label="Invitation portrait" value={content.portraitImage} accessToken={accessToken} disabled={!canManage} onChange={(portraitImage) => setContent({...content, portraitImage})} />
           </div>
-          <fieldset><legend>Opening hero slideshow</legend><p className="admin-content-help">Add as many slideshow images as needed. You can select several files at once.</p><div className="admin-media-grid">{content.heroImages.map((image, index) => <ImageField key={`${image}-${index}`} label={`Hero image ${index + 1}`} value={image} accessToken={accessToken} disabled={!canManage} onChange={(value) => setContent({...content, heroImages:content.heroImages.map((entry, entryIndex) => entryIndex === index ? value : entry)})} onRemove={content.heroImages.length > 1 ? () => setContent({...content, heroImages:content.heroImages.filter((_, entryIndex) => entryIndex !== index)}) : undefined} />)}</div>{canManage ? <label className="admin-media-add">{isUploadingHeroImages ? "Uploading images..." : "Add images"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={addHeroImages} disabled={isUploadingHeroImages} /></label> : null}{heroUploadError ? <p className="admin-media-error" role="alert">{heroUploadError}</p> : null}</fieldset>
-          <fieldset><legend>Full-width divider backgrounds</legend><div className="admin-media-grid">{content.dividerImages.map((image, index) => <ImageField key={index} label={`Divider image ${index + 1}`} value={image} accessToken={accessToken} disabled={!canManage} onChange={(value) => setContent({...content, dividerImages:content.dividerImages.map((entry, entryIndex) => entryIndex === index ? value : entry)})} />)}</div></fieldset>
+          <fieldset><legend>Opening hero slideshow</legend><p className="admin-content-help">Add as many slideshow images as needed. You can select several files at once.</p><div className="admin-media-grid">{content.heroImages.map((image, index) => <ImageField placement="hero" section="hero" key={`${image}-${index}`} label={`Hero image ${index + 1}`} value={image} accessToken={accessToken} disabled={!canManage} onChange={(value) => setContent({...content, heroImages:content.heroImages.map((entry, entryIndex) => entryIndex === index ? value : entry)})} onRemove={content.heroImages.length > 1 ? () => setContent({...content, heroImages:content.heroImages.filter((_, entryIndex) => entryIndex !== index)}) : undefined} />)}</div>{canManage ? <label className="admin-media-add">{isUploadingHeroImages ? "Uploading images..." : "Add images"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={addHeroImages} disabled={isUploadingHeroImages} /></label> : null}{heroUploadError ? <p className="admin-media-error" role="alert">{heroUploadError}</p> : null}</fieldset>
+          {supportsImageFraming && <fieldset><legend>Dress code guide</legend>
+            <ImageField placement="dress" section="dress" label="Dress code guide"
+              value={content.dressCodeImage || "/images/wedding-attire-guide.png"}
+              accessToken={accessToken} disabled={!canManage}
+              onChange={(dressCodeImage) => setContent((current) => ({ ...current, dressCodeImage }))} />
+          </fieldset>}
+          <fieldset><legend>Full-width divider backgrounds</legend><div className="admin-media-grid">{content.dividerImages.map((image, index) => <ImageField placement={"divider-" + index} section="divider" key={index} label={`Divider image ${index + 1}`} value={image} accessToken={accessToken} disabled={!canManage} onChange={(value) => setContent({...content, dividerImages:content.dividerImages.map((entry, entryIndex) => entryIndex === index ? value : entry)})} />)}</div></fieldset>
         </ContentSection>
         ) : null}
 
@@ -172,7 +193,7 @@ export function ContentManagement({
 
         {activeSection === "venues" ? (
         <ContentSection title="Venues">
-          {(["ceremony", "reception"] as const).map((key) => <fieldset key={key}><legend>{key}</legend><ImageField label={`${key} background`} value={content[key].image} accessToken={accessToken} disabled={!canManage} onChange={(image) => setContent({...content, [key]:{...content[key], image}})} /><div className="admin-form-grid"><label>Name<input value={content[key].name} onChange={(event) => setContent({...content, [key]:{...content[key], name:event.target.value}})} disabled={!canManage} required /></label><label>Time<input value={content[key].time} onChange={(event) => setContent({...content, [key]:{...content[key], time:event.target.value}})} disabled={!canManage} required /></label><label>Address<input value={content[key].address} onChange={(event) => setContent({...content, [key]:{...content[key], address:event.target.value}})} disabled={!canManage} required /></label><label>Google Maps URL<input type="url" value={content[key].mapUrl} onChange={(event) => setContent({...content, [key]:{...content[key], mapUrl:event.target.value}})} disabled={!canManage} required /></label></div></fieldset>)}
+          {(["ceremony", "reception"] as const).map((key) => <fieldset key={key}><legend>{key}</legend><ImageField placement={key} section="venue" label={`${key} background`} value={content[key].image} accessToken={accessToken} disabled={!canManage} onChange={(image) => setContent({...content, [key]:{...content[key], image}})} /><div className="admin-form-grid"><label>Name<input value={content[key].name} onChange={(event) => setContent({...content, [key]:{...content[key], name:event.target.value}})} disabled={!canManage} required /></label><label>Time<input value={content[key].time} onChange={(event) => setContent({...content, [key]:{...content[key], time:event.target.value}})} disabled={!canManage} required /></label><label>Address<input value={content[key].address} onChange={(event) => setContent({...content, [key]:{...content[key], address:event.target.value}})} disabled={!canManage} required /></label><label>Google Maps URL<input type="url" value={content[key].mapUrl} onChange={(event) => setContent({...content, [key]:{...content[key], mapUrl:event.target.value}})} disabled={!canManage} required /></label></div></fieldset>)}
         </ContentSection>
         ) : null}
 
@@ -186,7 +207,7 @@ export function ContentManagement({
         {activeSection === "story" ? (
         <ContentSection title="Our Story">
           <label>Section heading<textarea rows={2} value={content.storyHeading} onChange={(event) => setContent({...content, storyHeading:event.target.value})} disabled={!canManage} /></label>
-          {content.storyItems.map((item, index) => { const storyImages = item.images?.length ? item.images : [item.image]; return <fieldset key={index}><legend>Story {index + 1}</legend><p className="admin-content-help">These photos rotate every five seconds on the public website.</p><div className="admin-media-grid">{storyImages.map((image, imageIndex) => <ImageField key={`${image}-${imageIndex}`} label={`Story ${index + 1} photo ${imageIndex + 1}`} value={image} accessToken={accessToken} disabled={!canManage} onChange={(value) => updateStoryImages(index, storyImages.map((entry, entryIndex) => entryIndex === imageIndex ? value : entry))} onRemove={storyImages.length > 1 ? () => updateStoryImages(index, storyImages.filter((_, entryIndex) => entryIndex !== imageIndex)) : undefined} />)}</div>{canManage ? <label className="admin-media-add">{uploadingStoryIndex === index ? "Uploading photos..." : "Add story photos"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => addStoryImages(index, event)} disabled={uploadingStoryIndex !== null} /></label> : null}<div className="admin-form-grid"><label>Eyebrow<input value={item.eyebrow} onChange={(event) => setContent({...content, storyItems:content.storyItems.map((entry, entryIndex) => entryIndex === index ? {...entry, eyebrow:event.target.value} : entry)})} disabled={!canManage} /></label><label>Title<input value={item.title} onChange={(event) => setContent({...content, storyItems:content.storyItems.map((entry, entryIndex) => entryIndex === index ? {...entry, title:event.target.value} : entry)})} disabled={!canManage} required /></label></div><label>Story text<textarea rows={3} value={item.body} onChange={(event) => setContent({...content, storyItems:content.storyItems.map((entry, entryIndex) => entryIndex === index ? {...entry, body:event.target.value} : entry)})} disabled={!canManage} required /></label></fieldset>; })}
+          {content.storyItems.map((item, index) => { const storyImages = item.images?.length ? item.images : [item.image]; return <fieldset key={index}><legend>Story {index + 1}</legend><p className="admin-content-help">These photos rotate every five seconds on the public website.</p><div className="admin-media-grid">{storyImages.map((image, imageIndex) => <ImageField placement={"story-" + index} section="story" key={`${image}-${imageIndex}`} label={`Story ${index + 1} photo ${imageIndex + 1}`} value={image} accessToken={accessToken} disabled={!canManage} onChange={(value) => updateStoryImages(index, storyImages.map((entry, entryIndex) => entryIndex === imageIndex ? value : entry))} onRemove={storyImages.length > 1 ? () => updateStoryImages(index, storyImages.filter((_, entryIndex) => entryIndex !== imageIndex)) : undefined} />)}</div>{canManage ? <label className="admin-media-add">{uploadingStoryIndex === index ? "Uploading photos..." : "Add story photos"}<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={(event) => addStoryImages(index, event)} disabled={uploadingStoryIndex !== null} /></label> : null}<div className="admin-form-grid"><label>Eyebrow<input value={item.eyebrow} onChange={(event) => setContent({...content, storyItems:content.storyItems.map((entry, entryIndex) => entryIndex === index ? {...entry, eyebrow:event.target.value} : entry)})} disabled={!canManage} /></label><label>Title<input value={item.title} onChange={(event) => setContent({...content, storyItems:content.storyItems.map((entry, entryIndex) => entryIndex === index ? {...entry, title:event.target.value} : entry)})} disabled={!canManage} required /></label></div><label>Story text<textarea rows={3} value={item.body} onChange={(event) => setContent({...content, storyItems:content.storyItems.map((entry, entryIndex) => entryIndex === index ? {...entry, body:event.target.value} : entry)})} disabled={!canManage} required /></label></fieldset>; })}
           {storyUploadError ? <p className="admin-media-error" role="alert">{storyUploadError}</p> : null}
         </ContentSection>
         ) : null}
@@ -285,6 +306,7 @@ export function ContentManagement({
 
         {canManage ? <div className="admin-content-save"><span>Changes across every tab are saved together.</span><button type="submit" disabled={isSaving || isUploadingHeroImages || uploadingStoryIndex !== null || isUploadingGallery}>{isSaving ? "Saving..." : "Save website content"}</button></div> : null}
       </form>
+      </ImageFramingContext.Provider>
     </section>
   );
 }
@@ -293,7 +315,13 @@ function ContentSection({ title, children }: { title: string; children: ReactNod
   return <section className="admin-content-card"><h3>{title}</h3>{children}</section>;
 }
 
-function ImageField({ label, value, accessToken, disabled, onChange, onRemove }: { label: string; value: string; accessToken: string; disabled: boolean; onChange: (value: string) => void; onRemove?: () => void }) {
+const ImageFramingContext = createContext<{
+  content: WeddingContent;
+  setContent: Dispatch<SetStateAction<WeddingContent>>;
+} | null>(null);
+
+function ImageField({ label, value, accessToken, disabled, onChange, onRemove, placement, section }: { placement?: string; section?: ImageSection; label: string; value: string; accessToken: string; disabled: boolean; onChange: (value: string) => void; onRemove?: () => void }) {
+  const editor = useContext(ImageFramingContext);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -303,7 +331,7 @@ function ImageField({ label, value, accessToken, disabled, onChange, onRemove }:
     setErrorMessage("");
     setIsUploading(true);
     try {
-      const response = await uploadAdministratorMedia(accessToken, file);
+      const response = await uploadAdministratorMedia(accessToken, file, Boolean(section && editor?.content.imageFraming !== undefined));
       onChange(response.url);
     } catch (error) {
       setErrorMessage(error instanceof ApiError ? error.message : "The image could not be uploaded.");
@@ -313,5 +341,17 @@ function ImageField({ label, value, accessToken, disabled, onChange, onRemove }:
     }
   }
 
-  return <div className="admin-media-field"><span>{label}</span>{value ? <img src={apiAssetUrl(value)} alt={`${label} preview`} /> : <div className="admin-media-empty">No image uploaded</div>}<div className="admin-media-actions"><label className="admin-media-button">{isUploading ? "Uploading..." : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled || isUploading} /></label>{onRemove && !disabled ? <button className="admin-media-remove" type="button" onClick={onRemove}>Remove</button> : null}</div>{errorMessage ? <small className="admin-media-error" role="alert">{errorMessage}</small> : null}</div>;
+  const key = placement ? imageFramingKey(placement, value) : "";
+  function savePosition(framing: ImageFraming | undefined) {
+    editor?.setContent((current) => {
+      const imageFraming = { ...current.imageFraming };
+      if (framing) imageFraming[key] = framing;
+      else delete imageFraming[key];
+      return { ...current, imageFraming };
+    });
+  }
+
+  return <div className="admin-media-field"><span>{label}</span>{value ? <img src={apiAssetUrl(value)} alt={`${label} preview`} /> : <div className="admin-media-empty">No image uploaded</div>}<div className="admin-media-actions"><label className="admin-media-button">{isUploading ? "Uploading..." : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={disabled || isUploading} /></label>{value && section && !disabled && editor?.content.imageFraming !== undefined && <ImagePositionButton
+    url={value} accessToken={accessToken} label={label} section={section} value={editor?.content.imageFraming?.[key]} onSave={savePosition} />}
+    {onRemove && !disabled ? <button className="admin-media-remove" type="button" onClick={onRemove}>Remove</button> : null}</div>{errorMessage ? <small className="admin-media-error" role="alert">{errorMessage}</small> : null}</div>;
 }

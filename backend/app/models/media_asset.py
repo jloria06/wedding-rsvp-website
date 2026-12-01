@@ -16,6 +16,12 @@ class MediaAsset(Base, TimestampMixin):
     data: Mapped[bytes] = mapped_column(
         LargeBinary().with_variant(mysql.LONGBLOB, "mysql"), nullable=False
     )
+    optimized_data: Mapped[bytes | None] = mapped_column(
+        LargeBinary().with_variant(mysql.LONGBLOB, "mysql")
+    )
+    width: Mapped[int | None]
+    height: Mapped[int | None]
+    optimized_size_bytes: Mapped[int | None]
     uploaded_by_id: Mapped[int | None] = mapped_column(
         ForeignKey("administrators.id", ondelete="SET NULL"), nullable=True
     )
