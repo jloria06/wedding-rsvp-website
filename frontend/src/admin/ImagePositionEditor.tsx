@@ -35,8 +35,33 @@ type FaceDetectorConstructor = new (options: { fastMode: boolean }) => {
   detect(image: HTMLImageElement): Promise<Array<{ boundingBox: DOMRectReadOnly }>>;
 };
 
+type DragGesture = {
+  pointerId: number;
+  x: number;
+  y: number;
+  position: ImagePosition;
+  bounds: DOMRect;
+  imageWidth: number;
+  imageHeight: number;
+  moved: boolean;
+};
+
 function clampPosition(value: number) {
-  return Math.round(Math.max(0, Math.min(100, value)));
+  return Math.max(0, Math.min(100, value));
+}
+
+function dragPosition(start: DragGesture, clientX: number, clientY: number): ImagePosition {
+  const horizontalTravel = start.bounds.width - start.imageWidth;
+  const verticalTravel = start.bounds.height - start.imageHeight;
+  return {
+    ...start.position,
+    x: Math.abs(horizontalTravel) > 0.5
+      ? clampPosition(start.position.x + (clientX - start.x) / horizontalTravel * 100)
+      : start.position.x,
+    y: Math.abs(verticalTravel) > 0.5
+      ? clampPosition(start.position.y + (clientY - start.y) / verticalTravel * 100)
+      : start.position.y,
+  };
 }
 
 export default function ImagePositionEditor({ url, accessToken, galleryIndex, galleryCount, label, section, value, onSave, onClose }: Props) {
@@ -49,7 +74,9 @@ export default function ImagePositionEditor({ url, accessToken, galleryIndex, ga
   const dialog = useRef<HTMLDialogElement>(null);
   const preview = useRef<HTMLDivElement>(null);
   const revision = useRef(0);
-  const drag = useRef<{ x: number; y: number; position: ImagePosition } | null>(null);
+  const drag = useRef<DragGesture | null>(null);
+  const dragFrame = useRef(0);
+  const dragPreview = useRef<ImagePosition | null>(null);
   const position = draft[device];
   const source = apiAssetUrl(url);
   const uploadId = /^\/api\/wedding-content\/media\/(\d+)$/.exec(url)?.[1];
@@ -94,7 +121,10 @@ export default function ImagePositionEditor({ url, accessToken, galleryIndex, ga
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
-    return () => element?.close();
+    return () => {
+      cancelAnimationFrame(dragFrame.current);
+      element?.close();
+    };
   }, []);
 
   function applyPosition(next: ImagePosition, mode = draft.mode) {
@@ -105,35 +135,74 @@ export default function ImagePositionEditor({ url, accessToken, galleryIndex, ga
       : { ...current, mode, [device]: next });
   }
 
+  function startDrag(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || !event.isPrimary || drag.current) return;
+    const frame = event.currentTarget;
+    const image = frame.querySelector("img");
+    if (!image?.naturalWidth || !image.naturalHeight) return;
+    const bounds = frame.getBoundingClientRect();
+    const fit = draft.mode === "cover" ? Math.max : Math.min;
+    const scale = fit(bounds.width / image.naturalWidth, bounds.height / image.naturalHeight) * position.zoom;
+
+    revision.current++;
+    frame.setPointerCapture(event.pointerId);
+    drag.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      position,
+      bounds,
+      imageWidth: image.naturalWidth * scale,
+      imageHeight: image.naturalHeight * scale,
+      moved: false,
+    };
+  }
+
   function move(event: PointerEvent<HTMLDivElement>) {
     const start = drag.current;
-    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) < 4) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    applyPosition({
-      ...start.position,
-      x: clampPosition(start.position.x - (event.clientX - start.x) / bounds.width * 100),
-      y: clampPosition(start.position.y - (event.clientY - start.y) / bounds.height * 100),
+    if (!start || start.pointerId !== event.pointerId) return;
+    if (!start.moved && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 3) return;
+    start.moved = true;
+    dragPreview.current = dragPosition(start, event.clientX, event.clientY);
+
+    if (dragFrame.current) return;
+    const frame = event.currentTarget;
+    dragFrame.current = requestAnimationFrame(() => {
+      dragFrame.current = 0;
+      const next = dragPreview.current;
+      if (!next) return;
+      frame.style.setProperty("--drag-x", next.x + "%");
+      frame.style.setProperty("--drag-y", next.y + "%");
+      frame.style.setProperty("--drag-position", "var(--drag-x) var(--drag-y)");
     });
   }
 
-  function sourcePoint(clientX: number, clientY: number, frame: HTMLDivElement) {
-    const bounds = frame.getBoundingClientRect();
-    const image = frame.querySelector("img");
-    if (!image?.naturalWidth) return position;
-    const fit = draft.mode === "cover" ? Math.max : Math.min;
-    const scale = fit(bounds.width / image.naturalWidth, bounds.height / image.naturalHeight);
-    const sourceX = (clientX - bounds.left - bounds.width * position.x / 100)
-      / (image.naturalWidth * scale * position.zoom) * 100 + position.x;
-    const sourceY = (clientY - bounds.top - bounds.height * position.y / 100)
-      / (image.naturalHeight * scale * position.zoom) * 100 + position.y;
-    return { ...position, x: clampPosition(sourceX), y: clampPosition(sourceY) };
+  function clearDrag(event: PointerEvent<HTMLDivElement>) {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    dragPreview.current = null;
+    cancelAnimationFrame(dragFrame.current);
+    dragFrame.current = 0;
+    event.currentTarget.style.removeProperty("--drag-x");
+    event.currentTarget.style.removeProperty("--drag-y");
+    event.currentTarget.style.removeProperty("--drag-position");
   }
 
   function finishDrag(event: PointerEvent<HTMLDivElement>) {
     const start = drag.current;
-    drag.current = null;
-    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 4) return;
-    applyPosition(sourcePoint(event.clientX, event.clientY, event.currentTarget));
+    if (!start || start.pointerId !== event.pointerId) return;
+    clearDrag(event);
+    if (start.moved || Math.hypot(event.clientX - start.x, event.clientY - start.y) >= 3) {
+      const next = dragPosition(start, event.clientX, event.clientY);
+      if (next.x !== start.position.x || next.y !== start.position.y) applyPosition(next);
+      return;
+    }
+
+    const sourceX = (event.clientX - start.bounds.left - start.bounds.width * start.position.x / 100)
+      / start.imageWidth * 100 + start.position.x;
+    const sourceY = (event.clientY - start.bounds.top - start.bounds.height * start.position.y / 100)
+      / start.imageHeight * 100 + start.position.y;
+    applyPosition({ ...start.position, x: clampPosition(sourceX), y: clampPosition(sourceY) });
   }
 
   async function centerSubjects() {
@@ -201,16 +270,12 @@ export default function ImagePositionEditor({ url, accessToken, galleryIndex, ga
         <figure>
           <div className="image-position-frame" ref={preview} data-device={device}
             style={{ "--frame-ratio": frameRatio() } as CSSProperties}
-            onPointerDown={(event) => {
-              if (event.button !== 0) return;
-              event.currentTarget.setPointerCapture(event.pointerId);
-              drag.current = { x: event.clientX, y: event.clientY, position };
-            }}
-            onPointerMove={move} onPointerUp={finishDrag} onPointerCancel={() => { drag.current = null; }}>
-            <WeddingImage src={source} framing={draft} alt="Website framing preview"
+            onPointerDown={startDrag} onPointerMove={move} onPointerUp={finishDrag}
+            onPointerCancel={clearDrag} onLostPointerCapture={clearDrag}>
+            <WeddingImage src={source} framing={draft} alt="Website framing preview" draggable={false}
               onLoad={(event) => setNaturalRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight)} />
             <span className="image-position-marker" aria-hidden="true"
-              style={{ left: position.x + "%", top: position.y + "%" }} />
+              style={{ left: "var(--drag-x, " + position.x + "%)", top: "var(--drag-y, " + position.y + "%)" }} />
           </div>
           <figcaption>Website preview using the optimized image when available</figcaption>
         </figure>
@@ -237,9 +302,9 @@ export default function ImagePositionEditor({ url, accessToken, galleryIndex, ga
         </select>
       </label>
       {([["x", "Horizontal position"], ["y", "Vertical position"], ["zoom", "Zoom"]] as const).map(([key, name]) => (
-        <label key={key}>{name} <span aria-hidden="true">{position[key]}{key === "zoom" ? "×" : "%"}</span>
+        <label key={key}>{name} <span aria-hidden="true">{Number(position[key].toFixed(2))}{key === "zoom" ? "×" : "%"}</span>
           <input type="range" min={key === "zoom" ? 1 : 0} max={key === "zoom" ? 3 : 100}
-            step={key === "zoom" ? 0.05 : 1} value={position[key]}
+            step={key === "zoom" ? 0.01 : 1} value={position[key]}
             onChange={(event) => applyPosition({ ...position, [key]: Number(event.target.value) })} />
         </label>
       ))}

@@ -22,21 +22,22 @@
   aspect-ratio: var(--frame-ratio);
   overflow: hidden;
   touch-action: none;
+  user-select: none;
   cursor: grab;
   background: #2b2339;
 }
 .image-position-frame:active { cursor: grabbing; }
 .image-position-frame img { width: 100%; height: 100%; display: block; }
 .image-position-frame[data-device="desktop"] img {
-  --image-position: var(--image-desktop-position);
+  --image-position: var(--drag-position, var(--image-desktop-position));
   --image-zoom: var(--image-desktop-zoom);
 }
 .image-position-frame[data-device="tablet"] img {
-  --image-position: var(--image-tablet-position);
+  --image-position: var(--drag-position, var(--image-tablet-position));
   --image-zoom: var(--image-tablet-zoom);
 }
 .image-position-frame[data-device="mobile"] img {
-  --image-position: var(--image-mobile-position);
+  --image-position: var(--drag-position, var(--image-mobile-position));
   --image-zoom: var(--image-mobile-zoom);
 }
 .image-position-frame::after {
