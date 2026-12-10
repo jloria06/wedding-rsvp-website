@@ -115,7 +115,17 @@ function PhotoDivider({
     >
       <div className="photo-divider__media" aria-hidden="true">
         <div className="photo-divider__layer">
+          {pinPhoto && (
+            <WeddingImage
+              className="photo-divider__fill"
+              src={image}
+              framing={framing}
+              alt=""
+              style={{ objectPosition: position }}
+            />
+          )}
           <WeddingImage
+            className="photo-divider__photo"
             src={image}
             framing={framing}
             alt=""

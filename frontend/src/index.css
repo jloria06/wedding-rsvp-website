@@ -4696,6 +4696,24 @@ img.wedding-framed-image {
   transform: none;
 }
 
+/* The fixed photo keeps a wider crop on portrait screens. */
+.photo-divider__media .photo-divider__fill {
+  display: none;
+}
+
+@media (max-width: 1024px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .photo-divider--pinned .photo-divider__media .photo-divider__fill {
+    display: block;
+    filter: blur(20px) brightness(0.7);
+  }
+
+  .photo-divider--pinned .photo-divider__media .photo-divider__photo {
+    top: 18%;
+    height: 64%;
+    mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  }
+}
+
 .dresscode-guide img.wedding-framed-image {
   display: block;
   height: auto;
