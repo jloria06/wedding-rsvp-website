@@ -3569,10 +3569,6 @@ code {
   max-width: none;
   object-fit: cover;
   filter: saturate(0.94) contrast(1.03) brightness(0.95);
-  transition:
-    transform 90ms linear,
-    filter 800ms ease;
-  will-change: transform;
 }
 
 .photo-divider__overlay {
@@ -4576,10 +4572,15 @@ code {
   object-fit: cover;
 }
 
-.photo-divider__media img {
-  transform: translate3d(0, var(--parallax-offset, 0px), 0) scale(1.1);
-  transition: none;
-  will-change: auto;
+.photo-divider__layer {
+  position: absolute;
+  inset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .photo-divider__layer--parallax {
+    transform: translate3d(0, var(--parallax-offset, 0px), 0) scale(var(--parallax-scale, 1.1));
+  }
 }
 
 .wedding-image-unavailable {

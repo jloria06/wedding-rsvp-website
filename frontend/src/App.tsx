@@ -108,8 +108,10 @@ function PhotoDivider({
 }: PhotoDividerProps) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
+  const canPan = framing?.mode !== "contain";
 
   useEffect(() => {
+    if (!canPan) return;
     let frameId = 0;
     let visible = false;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -126,13 +128,13 @@ function PhotoDivider({
       const viewportCenter = window.innerHeight / 2;
       const sectionCenter = rect.top + rect.height / 2;
 
-      const normalized =
-        (viewportCenter - sectionCenter) /
-        Math.max(window.innerHeight + rect.height, 1);
-
-      const clamped = Math.max(-1, Math.min(1, normalized));
-
-      mediaRef.current?.style.setProperty("--parallax-offset", (clamped * 48) + "px");
+      const maxOffset = Math.min(rect.height * 0.11, window.innerWidth <= 820 ? 48 : 76);
+      const offset = Math.max(-maxOffset, Math.min(maxOffset, (viewportCenter - sectionCenter) * 0.34));
+      // Extend the image layer only as far as needed to keep its edges covered.
+      const scale = Math.max(1.1, 1 + (2 * (Math.abs(offset) + 1)) / Math.max(1, rect.height));
+      const layer = mediaRef.current;
+      layer?.style.setProperty("--parallax-offset", offset + "px");
+      layer?.style.setProperty("--parallax-scale", String(scale));
     }
 
     function requestUpdate() {
@@ -158,7 +160,7 @@ function PhotoDivider({
       window.removeEventListener("scroll", requestUpdate);
       window.removeEventListener("resize", requestUpdate);
     };
-  }, []);
+  }, [canPan]);
 
   return (
     <section
@@ -166,15 +168,15 @@ function PhotoDivider({
       className="photo-divider reveal-on-scroll"
       aria-label={title}
     >
-      <div ref={mediaRef} className="photo-divider__media" aria-hidden="true">
-        <WeddingImage
-          src={image}
-          framing={framing}
-          alt=""
-          style={{
-            objectPosition: position,
-          }}
-        />
+      <div className="photo-divider__media" aria-hidden="true">
+        <div ref={mediaRef} className={canPan ? "photo-divider__layer photo-divider__layer--parallax" : "photo-divider__layer"}>
+          <WeddingImage
+            src={image}
+            framing={framing}
+            alt=""
+            style={{ objectPosition: position }}
+          />
+        </div>
       </div>
 
       <div className="photo-divider__overlay" aria-hidden="true" />
