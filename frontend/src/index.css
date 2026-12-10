@@ -2169,6 +2169,14 @@ code {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
   gap: clamp(8px, 1.5vw, 14px);
 }
+.entourage-group__people--two-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.entourage-group__people--two-columns .entourage-person {
+  overflow-wrap: anywhere;
+}
+
 .entourage-person {
   padding: 10px 8px;
   border-top: 1px solid rgba(147, 126, 195, 0.12);

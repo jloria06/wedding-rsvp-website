@@ -1590,7 +1590,11 @@ function App() {
                       <h3>{group.title}</h3>
 
                       {group.people.length > 0 ? (
-                        <div className="entourage-group__people">
+                        <div className={
+                          /^principal\s+sponsors?$/i.test(group.title.trim())
+                            ? "entourage-group__people entourage-group__people--two-columns"
+                            : "entourage-group__people"
+                        }>
                           {group.people.map((person, index) => (
                             <div
                               className="entourage-person"
