@@ -4578,8 +4578,20 @@ code {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .photo-divider__layer--parallax {
-    transform: translate3d(0, var(--parallax-offset, 0px), 0) scale(var(--parallax-scale, 1.1));
+  .photo-divider--pinned .photo-divider__layer {
+    bottom: auto;
+    height: var(--divider-layer-height, 100%);
+    transform: translate3d(0, var(--divider-offset, 0px), 0);
+  }
+
+  .photo-divider--pinned .photo-divider__layer img {
+    top: 0;
+    height: 100%;
+  }
+
+  .photo-divider--pinned::before,
+  .photo-divider--pinned::after {
+    height: 12px;
   }
 }
 

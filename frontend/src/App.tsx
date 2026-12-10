@@ -125,16 +125,14 @@ function PhotoDivider({
       }
 
       const rect = section.getBoundingClientRect();
-      const viewportCenter = window.innerHeight / 2;
-      const sectionCenter = rect.top + rect.height / 2;
-
-      const maxOffset = Math.min(rect.height * 0.11, window.innerWidth <= 820 ? 48 : 76);
-      const offset = Math.max(-maxOffset, Math.min(maxOffset, (viewportCenter - sectionCenter) * 0.34));
-      // Extend the image layer only as far as needed to keep its edges covered.
-      const scale = Math.max(1.1, 1 + (2 * (Math.abs(offset) + 1)) / Math.max(1, rect.height));
+      const viewportHeight = window.innerHeight;
+      const layerHeight = Math.max(rect.height, viewportHeight);
       const layer = mediaRef.current;
-      layer?.style.setProperty("--parallax-offset", offset + "px");
-      layer?.style.setProperty("--parallax-scale", String(scale));
+      layer?.style.setProperty("--divider-layer-height", layerHeight + "px");
+      layer?.style.setProperty(
+        "--divider-offset",
+        ((viewportHeight - layerHeight) / 2 - rect.top) + "px",
+      );
     }
 
     function requestUpdate() {
@@ -165,11 +163,11 @@ function PhotoDivider({
   return (
     <section
       ref={sectionRef}
-      className="photo-divider reveal-on-scroll"
+      className={canPan ? "photo-divider photo-divider--pinned reveal-on-scroll" : "photo-divider reveal-on-scroll"}
       aria-label={title}
     >
       <div className="photo-divider__media" aria-hidden="true">
-        <div ref={mediaRef} className={canPan ? "photo-divider__layer photo-divider__layer--parallax" : "photo-divider__layer"}>
+        <div ref={mediaRef} className="photo-divider__layer">
           <WeddingImage
             src={image}
             framing={framing}
