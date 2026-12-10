@@ -404,6 +404,7 @@ function App() {
   /* Loading screen shown before the invitation cover. */
   const [siteReady, setSiteReady] = useState(false);
   const [contentLoading, setContentLoading] = useState(true);
+  const [liveCoverLoaded, setLiveCoverLoaded] = useState(false);
 
   /* -------------------------------------------------------
      CINEMATIC HERO STATE
@@ -412,7 +413,7 @@ function App() {
   const [heroSelection, setHeroSelection] = useState({ active: 0, previous: -1 });
   const heroSlideIndex = heroSelection.active % heroSlides.length;
   const heroRef = useRef<HTMLDivElement>(null);
-  const coverSource = contentLoading ? "" : apiAssetUrl(weddingConfig.coverImage);
+  const coverSource = liveCoverLoaded ? apiAssetUrl(weddingConfig.coverImage) : "";
   const firstHero = heroSlides[0];
   const [loadedCover, setLoadedCover] = useState("");
   useEffect(() => {
@@ -492,10 +493,11 @@ function App() {
         try {
           const response = await apiRequest<{ success: boolean; content: WeddingContent; rsvpOpen: boolean }>(
             "/wedding-content",
-            { signal: request.signal },
+            { signal: request.signal, cache: "no-store" },
           );
           incoming = response.content;
           serverRsvpOpen = response.rsvpOpen;
+          if (!cancelled) setLiveCoverLoaded(true);
         } catch {
           if (cancelled) return;
           const response = await fetch("/data/wedding-config.json", {
@@ -945,14 +947,14 @@ function App() {
            PART 01: INVITATION COVER
         ================================================= */
         <main className="invitation-cover">
-          <WeddingImage className="invitation-cover__background" src={coverSource} framing={framing("cover", weddingConfig.coverImage)} fallback={DEFAULT_WEDDING_CONFIG.coverImage} alt="" loading="eager" fetchPriority="high" onLoad={() => setLoadedCover(coverSource)} />
+          <WeddingImage className="invitation-cover__background" src={coverSource} framing={framing("cover", weddingConfig.coverImage)} alt="" loading="eager" fetchPriority="high" onLoad={() => setLoadedCover(coverSource)} />
           <div className="invitation-cover__overlay" />
 
           <section className="invitation-cover__content" aria-busy={contentLoading}>
             <p className="invitation-cover__eyebrow">YOU ARE INVITED</p>
 
             <div className="invitation-cover__portrait">
-              <WeddingImage src={contentLoading ? undefined : apiAssetUrl(weddingConfig.portraitImage)} framing={framing("portrait", weddingConfig.portraitImage)} fallback={DEFAULT_WEDDING_CONFIG.portraitImage} loading="eager" alt="John Paul and Joyce" />
+              <WeddingImage src={liveCoverLoaded ? apiAssetUrl(weddingConfig.portraitImage) : undefined} framing={framing("portrait", weddingConfig.portraitImage)} loading="eager" alt="John Paul and Joyce" />
 
               <div className="invitation-cover__monogram">
                 JP <span>&</span> Joyce
