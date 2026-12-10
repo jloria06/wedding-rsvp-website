@@ -4702,14 +4702,18 @@ img.wedding-framed-image {
 }
 
 @media (max-width: 1024px) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .photo-divider--pinned {
+    min-height: 82svh;
+  }
+
   .photo-divider--pinned .photo-divider__media .photo-divider__fill {
     display: block;
     filter: blur(20px) brightness(0.7);
   }
 
   .photo-divider--pinned .photo-divider__media .photo-divider__photo {
-    top: 18%;
-    height: 64%;
+    top: 11%;
+    height: 78%;
     mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
   }
 }
