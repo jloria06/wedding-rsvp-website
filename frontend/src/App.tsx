@@ -1,5 +1,5 @@
 import { imageFramingKey, type ImageFraming } from "./lib/imageFraming";
-import { WeddingImage } from "./components/WeddingImage";
+import { WeddingImage, weddingImageSource } from "./components/WeddingImage";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { InvitationVerificationForm } from "./components/InvitationVerificationForm";
@@ -380,13 +380,13 @@ function App() {
      NAVIGATION / MOBILE UX STATE
   ------------------------------------------------------- */
 
+  const [invitationOpened, setInvitationOpened] = useState(false);
   const [activeSection, setActiveSection] = useState("welcome");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [rsvpVisible, setRsvpVisible] = useState(false);
   const rsvpSectionRef = useRef<HTMLElement>(null);
-  const [contentLoading, setContentLoading] = useState(true);
 
   useEffect(() => {
     const section = rsvpSectionRef.current;
@@ -399,7 +399,11 @@ function App() {
     });
     observer.observe(section);
     return () => observer.disconnect();
-  }, [contentLoading, weddingConfig.features.rsvp]);
+  }, [invitationOpened, weddingConfig.features.rsvp]);
+
+  /* Loading screen shown before the invitation cover. */
+  const [siteReady, setSiteReady] = useState(false);
+  const [contentLoading, setContentLoading] = useState(true);
 
   /* -------------------------------------------------------
      CINEMATIC HERO STATE
@@ -408,6 +412,16 @@ function App() {
   const [heroSelection, setHeroSelection] = useState({ active: 0, previous: -1 });
   const heroSlideIndex = heroSelection.active % heroSlides.length;
   const heroRef = useRef<HTMLDivElement>(null);
+  const coverSource = contentLoading ? "" : apiAssetUrl(weddingConfig.coverImage);
+  const firstHero = heroSlides[0];
+  const [loadedCover, setLoadedCover] = useState("");
+  useEffect(() => {
+    if (!coverSource || !firstHero || invitationOpened || loadedCover !== coverSource) return;
+    const image = new Image();
+    image.fetchPriority = "low";
+    image.src = weddingImageSource(firstHero);
+  }, [firstHero, coverSource, loadedCover, invitationOpened]);
+
   /* -------------------------------------------------------
      RSVP STATE
   ------------------------------------------------------- */
@@ -432,6 +446,16 @@ function App() {
     }
 
     invitationLinkProcessed.current = true;
+    // Old printed QR codes may include #rsvp. Keep the code, but start at the cover.
+    if (window.location.hash) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+
     void verifyInvitationCode(invitationCode)
       .then((response) => {
         setVerifiedGuest(response.guest);
@@ -443,8 +467,12 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (contentLoading || !window.location.hash) return;
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+    if (!contentLoading) {
+      setSiteReady(true);
+      return;
+    }
+    const timer = window.setTimeout(() => setSiteReady(true), 500);
+    return () => window.clearTimeout(timer);
   }, [contentLoading]);
 
   /* =======================================================
@@ -579,7 +607,7 @@ function App() {
   ======================================================= */
 
   useEffect(() => {
-    if (contentLoading || heroSlides.length <= 1) {
+    if (!invitationOpened || heroSlides.length <= 1) {
       return;
     }
 
@@ -601,14 +629,14 @@ function App() {
       observer.disconnect();
       window.clearInterval(slideTimer);
     };
-  }, [contentLoading, heroSlides.length]);
+  }, [invitationOpened, heroSlides.length]);
 
   /* =======================================================
      SCROLL REVEAL OBSERVER
   ======================================================= */
 
   useEffect(() => {
-    if (contentLoading) {
+    if (!invitationOpened || !siteReady) {
       return;
     }
 
@@ -638,7 +666,7 @@ function App() {
     return () => {
       observer.disconnect();
     };
-  }, [contentLoading, weddingConfig]);
+  }, [invitationOpened, siteReady, weddingConfig]);
 
   /* =======================================================
      PHOTO LIGHTBOX KEYBOARD CONTROLS
@@ -675,7 +703,7 @@ function App() {
   ======================================================= */
 
   useEffect(() => {
-    if (contentLoading) {
+    if (!invitationOpened) {
       return;
     }
 
@@ -737,14 +765,14 @@ function App() {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", scheduleScrollState);
     };
-  }, [contentLoading]);
+  }, [invitationOpened]);
 
   /* =======================================================
      MOBILE MENU SAFETY
   ======================================================= */
 
   useEffect(() => {
-    if (contentLoading) {
+    if (!invitationOpened) {
       return;
     }
 
@@ -767,7 +795,7 @@ function App() {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [contentLoading]);
+  }, [invitationOpened]);
 
   /* =======================================================
      DERIVED GIFT METHODS
@@ -835,6 +863,21 @@ function App() {
     setMomentsVideoStarted(true);
   }
 
+  async function startMusic() {
+    const audio = audioRef.current;
+
+    if (!audio) {
+      return;
+    }
+
+    try {
+      await audio.play();
+      setIsMusicPlaying(true);
+    } catch {
+      setIsMusicPlaying(false);
+    }
+  }
+
   async function toggleMusic() {
     const audio = audioRef.current;
 
@@ -855,7 +898,15 @@ function App() {
     }
   }
 
-  if (contentLoading) {
+  function openInvitation() {
+    void startMusic();
+    if (new URLSearchParams(window.location.search).get("invite")?.trim()) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    setInvitationOpened(true);
+  }
+
+  if (!siteReady) {
     return (
       <main className="wedding-loader">
         <div className="wedding-loader__mark">
@@ -889,6 +940,47 @@ function App() {
         onEnded={() => setIsMusicPlaying(false)}
       />
 
+      {!invitationOpened ? (
+        /* =================================================
+           PART 01: INVITATION COVER
+        ================================================= */
+        <main className="invitation-cover">
+          <WeddingImage className="invitation-cover__background" src={coverSource} framing={framing("cover", weddingConfig.coverImage)} fallback={DEFAULT_WEDDING_CONFIG.coverImage} alt="" loading="eager" fetchPriority="high" onLoad={() => setLoadedCover(coverSource)} />
+          <div className="invitation-cover__overlay" />
+
+          <section className="invitation-cover__content" aria-busy={contentLoading}>
+            <p className="invitation-cover__eyebrow">YOU ARE INVITED</p>
+
+            <div className="invitation-cover__portrait">
+              <WeddingImage src={contentLoading ? undefined : apiAssetUrl(weddingConfig.portraitImage)} framing={framing("portrait", weddingConfig.portraitImage)} fallback={DEFAULT_WEDDING_CONFIG.portraitImage} loading="eager" alt="John Paul and Joyce" />
+
+              <div className="invitation-cover__monogram">
+                JP <span>&</span> Joyce
+              </div>
+            </div>
+
+            <h1 className="invitation-cover__names">
+              John Paul <span>&</span> Joyce
+            </h1>
+
+            <p className="invitation-cover__subtitle">Are Getting Married</p>
+            <p className="invitation-cover__message">See you there!!</p>
+            <p className="invitation-cover__date">MARCH · 20 · 2027</p>
+
+            <button
+              className="invitation-cover__button"
+              type="button"
+              onClick={openInvitation}
+              disabled={contentLoading}
+            >
+              {contentLoading ? "LOADING INVITATION" : "OPEN INVITATION"}
+            </button>
+          </section>
+        </main>
+      ) : (
+        /* =================================================
+           OPENED WEDDING WEBSITE
+        ================================================= */
         <main className={rsvpVisible ? "wedding-page wedding-page--rsvp-visible" : "wedding-page"}>
           {/* ===============================================
               FULLSCREEN PHOTO LIGHTBOX
@@ -1981,6 +2073,7 @@ function App() {
             ↑
           </button>
         </main>
+      )}
     </>
   );
 }
