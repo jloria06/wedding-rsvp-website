@@ -4589,9 +4589,25 @@ code {
     height: 100%;
   }
 
+  .photo-divider--pinned {
+    opacity: 1;
+    transition: none;
+  }
+
   .photo-divider--pinned::before,
   .photo-divider--pinned::after {
-    height: 12px;
+    height: clamp(28px, 5svh, 52px);
+  }
+
+  .photo-divider--pinned .photo-divider__content {
+    transform: translate(-50%, 14px);
+    transition:
+      opacity 500ms ease-out,
+      transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .photo-divider--pinned.is-visible .photo-divider__content {
+    transform: translate(-50%, 0);
   }
 }
 
