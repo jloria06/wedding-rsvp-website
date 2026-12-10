@@ -4578,10 +4578,14 @@ code {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .photo-divider--pinned .photo-divider__media {
+    clip-path: inset(0);
+  }
+
   .photo-divider--pinned .photo-divider__layer {
+    position: fixed;
     bottom: auto;
-    height: var(--divider-layer-height, 100%);
-    transform: translate3d(0, var(--divider-offset, 0px), 0);
+    height: 100lvh;
   }
 
   .photo-divider--pinned .photo-divider__layer img {
@@ -4590,6 +4594,7 @@ code {
   }
 
   .photo-divider--pinned {
+    will-change: auto;
     opacity: 1;
     transition: none;
   }

@@ -106,68 +106,15 @@ function PhotoDivider({
   position = "center",
   framing,
 }: PhotoDividerProps) {
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const mediaRef = useRef<HTMLDivElement>(null);
-  const canPan = framing?.mode !== "contain";
-
-  useEffect(() => {
-    if (!canPan) return;
-    let frameId = 0;
-    let visible = false;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-
-    function updateParallax() {
-      frameId = 0;
-      const section = sectionRef.current;
-
-      if (!section) {
-        return;
-      }
-
-      const rect = section.getBoundingClientRect();
-      const viewportHeight = window.innerHeight;
-      const layerHeight = Math.max(rect.height, viewportHeight);
-      const layer = mediaRef.current;
-      layer?.style.setProperty("--divider-layer-height", layerHeight + "px");
-      layer?.style.setProperty(
-        "--divider-offset",
-        ((viewportHeight - layerHeight) / 2 - rect.top) + "px",
-      );
-    }
-
-    function requestUpdate() {
-      if (visible && !reduced.matches && !frameId) {
-        frameId = window.requestAnimationFrame(updateParallax);
-      }
-    }
-
-    const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      requestUpdate();
-    });
-    if (sectionRef.current) observer.observe(sectionRef.current);
-
-    window.addEventListener("scroll", requestUpdate, {
-      passive: true,
-    });
-    window.addEventListener("resize", requestUpdate);
-
-    return () => {
-      observer.disconnect();
-      window.cancelAnimationFrame(frameId);
-      window.removeEventListener("scroll", requestUpdate);
-      window.removeEventListener("resize", requestUpdate);
-    };
-  }, [canPan]);
+  const pinPhoto = framing?.mode !== "contain";
 
   return (
     <section
-      ref={sectionRef}
-      className={canPan ? "photo-divider photo-divider--pinned reveal-on-scroll" : "photo-divider reveal-on-scroll"}
+      className={pinPhoto ? "photo-divider photo-divider--pinned reveal-on-scroll" : "photo-divider reveal-on-scroll"}
       aria-label={title}
     >
       <div className="photo-divider__media" aria-hidden="true">
-        <div ref={mediaRef} className="photo-divider__layer">
+        <div className="photo-divider__layer">
           <WeddingImage
             src={image}
             framing={framing}
