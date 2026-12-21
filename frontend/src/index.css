@@ -390,7 +390,14 @@ code {
   animation: portrait-pop 1s 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
-.invitation-cover__portrait > img {
+.invitation-cover__portrait-photo {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.invitation-cover__portrait-photo > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -4667,8 +4674,7 @@ img.wedding-framed-image {
 }
 
 .story-card__image:has(img.wedding-framed-image),
-.dresscode-guide:has(img.wedding-framed-image),
-.invitation-cover__portrait:has(img.wedding-framed-image) {
+.dresscode-guide:has(img.wedding-framed-image) {
   overflow: hidden;
 }
 

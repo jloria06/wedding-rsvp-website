@@ -896,7 +896,9 @@ function App() {
             <p className="invitation-cover__eyebrow">YOU ARE INVITED</p>
 
             <div className="invitation-cover__portrait">
-              <WeddingImage src={apiAssetUrl(weddingConfig.portraitImage)} framing={framing("portrait", weddingConfig.portraitImage)} loading="eager" alt="John Paul and Joyce" />
+              <div className="invitation-cover__portrait-photo">
+                <WeddingImage src={apiAssetUrl(weddingConfig.portraitImage)} framing={framing("portrait", weddingConfig.portraitImage)} loading="eager" alt="John Paul and Joyce" />
+              </div>
 
               <div className="invitation-cover__monogram">
                 JP <span>&</span> Joyce
