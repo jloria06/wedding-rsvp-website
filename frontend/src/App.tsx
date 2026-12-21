@@ -17,7 +17,6 @@ import type { GuestSummary, RSVPSubmissionResponse } from "./types/rsvp";
    TYPES
 ========================================================= */
 
-type WeddingConfig = Partial<WeddingContent>;
 type ResolvedWeddingConfig = WeddingContent;
 
 type EntouragePerson = {
@@ -360,25 +359,17 @@ function App() {
 
   /* Loading screen shown before the invitation cover. */
   const [siteReady, setSiteReady] = useState(false);
-  const [contentLoading, setContentLoading] = useState(true);
-  const [liveCoverLoaded, setLiveCoverLoaded] = useState(false);
+  const [contentFailed, setContentFailed] = useState(false);
+  const [contentAttempt, setContentAttempt] = useState(0);
 
   /* -------------------------------------------------------
      CINEMATIC HERO STATE
   ------------------------------------------------------- */
 
   const [heroSelection, setHeroSelection] = useState({ active: 0, previous: -1 });
-  const heroSlideIndex = heroSelection.active % heroSlides.length;
+  const heroSlideIndex = heroSlides.length ? heroSelection.active % heroSlides.length : 0;
   const heroRef = useRef<HTMLDivElement>(null);
-  const coverSource = liveCoverLoaded ? apiAssetUrl(weddingConfig.coverImage) : "";
-  const firstHero = heroSlides[0];
-  const [loadedCover, setLoadedCover] = useState("");
-  useEffect(() => {
-    if (!coverSource || !firstHero || invitationOpened || loadedCover !== coverSource) return;
-    const image = new Image();
-    image.fetchPriority = "low";
-    image.src = weddingImageSource(firstHero);
-  }, [firstHero, coverSource, loadedCover, invitationOpened]);
+  const coverSource = apiAssetUrl(weddingConfig.coverImage);
 
   /* -------------------------------------------------------
      RSVP STATE
@@ -425,64 +416,50 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!contentLoading) {
-      setSiteReady(true);
-      return;
-    }
-    const timer = window.setTimeout(() => setSiteReady(true), 500);
-    return () => window.clearTimeout(timer);
-  }, [contentLoading]);
-
-  /* =======================================================
-     LOAD: WEDDING CONFIG JSON
-  ======================================================= */
-
-  useEffect(() => {
-    let cancelled = false;
     const request = new AbortController();
-    const fallbackRequest = new AbortController();
-    const timeout = window.setTimeout(() => request.abort(), 15000);
+    const timeout = window.setTimeout(() => request.abort(), 20000);
+    let cancelled = false;
 
     async function loadWeddingConfig() {
       try {
-        let incoming: WeddingConfig;
-        let serverRsvpOpen: boolean | undefined;
-        try {
-          const response = await apiRequest<{ success: boolean; content: WeddingContent; rsvpOpen: boolean }>(
-            "/wedding-content",
-            { signal: request.signal, cache: "no-store" },
-          );
-          incoming = response.content;
-          serverRsvpOpen = response.rsvpOpen;
-          if (!cancelled) setLiveCoverLoaded(true);
-        } catch {
-          if (cancelled) return;
-          const response = await fetch("/data/wedding-config.json", {
-            cache: "no-store",
-            signal: fallbackRequest.signal,
-          });
-          if (!response.ok) return;
-          incoming = (await response.json()) as WeddingConfig;
-        }
+        const response = await apiRequest<{ success: boolean; content: WeddingContent; rsvpOpen: boolean }>(
+          "/wedding-content",
+          { signal: request.signal, cache: "no-store" },
+        );
+        if (!response.success || !response.content) throw new Error("Invitation settings are unavailable.");
+        const incoming = response.content;
 
-        if (cancelled) {
-          return;
-        }
+        // Preload only the two cover photos and the first slide.
+        const imageLoads = [incoming.coverImage, incoming.portraitImage, incoming.heroImages?.find(Boolean)]
+          .filter(Boolean)
+          .map((source) => {
+            const image = new Image();
+            image.src = weddingImageSource(apiAssetUrl(source!));
+            return image.decode();
+          });
+        await Promise.race([
+          Promise.allSettled(imageLoads),
+          new Promise<void>((resolve) => {
+            if (request.signal.aborted) resolve();
+            else request.signal.addEventListener("abort", () => resolve(), { once: true });
+          }),
+        ]);
+        if (cancelled) return;
 
         const rsvpSettings = {
           rsvpMode: incoming.rsvpMode ?? DEFAULT_WEDDING_CONFIG.rsvpMode,
           rsvpDeadline: incoming.rsvpDeadline ?? DEFAULT_WEDDING_CONFIG.rsvpDeadline,
         };
         setRsvpOpen(
-          serverRsvpOpen ?? isRsvpOpenFromContent(rsvpSettings),
+          response.rsvpOpen ?? isRsvpOpenFromContent(rsvpSettings),
         );
 
         setWeddingConfig({
           ...DEFAULT_WEDDING_CONFIG,
           ...incoming,
-          coverImage: incoming.coverImage || DEFAULT_WEDDING_CONFIG.coverImage,
-          portraitImage: incoming.portraitImage || DEFAULT_WEDDING_CONFIG.portraitImage,
-          heroImages: incoming.heroImages?.length ? incoming.heroImages : DEFAULT_WEDDING_CONFIG.heroImages,
+          coverImage: incoming.coverImage || "",
+          portraitImage: incoming.portraitImage || "",
+          heroImages: incoming.heroImages?.filter(Boolean) ?? [],
           dividerImages: incoming.dividerImages && incoming.dividerImages.length >= 3 ? [...incoming.dividerImages, "", ""].slice(0, 5) : DEFAULT_WEDDING_CONFIG.dividerImages,
           galleryItems: incoming.galleryItems ?? DEFAULT_WEDDING_CONFIG.galleryItems,
           rsvpDeadline:
@@ -528,11 +505,11 @@ function App() {
             ...(incoming.features ?? {}),
           },
         });
+        setSiteReady(true);
       } catch {
-        // Keep the bundled defaults if both content sources fail.
+        if (!cancelled) setContentFailed(true);
       } finally {
         window.clearTimeout(timeout);
-        if (!cancelled) setContentLoading(false);
       }
     }
 
@@ -542,9 +519,8 @@ function App() {
       cancelled = true;
       window.clearTimeout(timeout);
       request.abort();
-      fallbackRequest.abort();
     };
-  }, []);
+  }, [contentAttempt]);
 
   const entourageGroups = useMemo<EntourageGroup[]>(
     () =>
@@ -874,11 +850,20 @@ function App() {
           <span>J</span>
         </div>
 
-        <p>OUR WEDDING INVITATION</p>
+        <p role="status">{contentFailed ? "The invitation could not load." : "OUR WEDDING INVITATION"}</p>
 
-        <div className="wedding-loader__line" aria-hidden="true">
-          <span />
-        </div>
+        {contentFailed ? (
+          <button className="invitation-cover__button" type="button" onClick={() => {
+            setContentFailed(false);
+            setContentAttempt((attempt) => attempt + 1);
+          }}>
+            TRY AGAIN
+          </button>
+        ) : (
+          <div className="wedding-loader__line" aria-hidden="true">
+            <span />
+          </div>
+        )}
       </main>
     );
   }
@@ -904,14 +889,14 @@ function App() {
            PART 01: INVITATION COVER
         ================================================= */
         <main className="invitation-cover">
-          <WeddingImage className="invitation-cover__background" src={coverSource} framing={framing("cover", weddingConfig.coverImage)} alt="" loading="eager" fetchPriority="high" onLoad={() => setLoadedCover(coverSource)} />
+          <WeddingImage className="invitation-cover__background" src={coverSource} framing={framing("cover", weddingConfig.coverImage)} alt="" loading="eager" fetchPriority="high" />
           <div className="invitation-cover__overlay" />
 
-          <section className="invitation-cover__content" aria-busy={contentLoading}>
+          <section className="invitation-cover__content">
             <p className="invitation-cover__eyebrow">YOU ARE INVITED</p>
 
             <div className="invitation-cover__portrait">
-              <WeddingImage src={liveCoverLoaded ? apiAssetUrl(weddingConfig.portraitImage) : undefined} framing={framing("portrait", weddingConfig.portraitImage)} loading="eager" alt="John Paul and Joyce" />
+              <WeddingImage src={apiAssetUrl(weddingConfig.portraitImage)} framing={framing("portrait", weddingConfig.portraitImage)} loading="eager" alt="John Paul and Joyce" />
 
               <div className="invitation-cover__monogram">
                 JP <span>&</span> Joyce
@@ -930,9 +915,8 @@ function App() {
               className="invitation-cover__button"
               type="button"
               onClick={openInvitation}
-              disabled={contentLoading}
             >
-              {contentLoading ? "LOADING INVITATION" : "OPEN INVITATION"}
+              OPEN INVITATION
             </button>
           </section>
         </main>
@@ -1155,7 +1139,6 @@ function App() {
                     key={index}
                     src={index === heroSlideIndex || index === heroSelection.previous ? image : undefined}
                     framing={framing("hero", weddingConfig.heroImages[index])}
-                    fallback={DEFAULT_WEDDING_CONFIG.heroImages[index % DEFAULT_WEDDING_CONFIG.heroImages.length]}
                     alt=""
                     loading="eager"
                     fetchPriority={index === heroSlideIndex ? "high" : "auto"}
